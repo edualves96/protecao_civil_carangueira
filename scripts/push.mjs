@@ -235,6 +235,7 @@ async function principal() {
   webpush.setVapidDetails(SITE.replace(/\/$/, ''), VAPID_PUBLICA, VAPID_PRIVATE_KEY);
   const mortas = new Set();
   let erros = 0;
+  let ultimoErro = '';
 
   async function enviar(s, m) {
     if (mortas.has(s.endpoint)) return false;
@@ -244,7 +245,11 @@ async function principal() {
       return true;
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) mortas.add(s.endpoint); // o telemóvel desligou ou desinstalou
-      else { erros += 1; console.log(`Envio falhou (${e.statusCode || e.message}).`); }
+      else {
+        erros += 1;
+        ultimoErro = `${e.statusCode ? `HTTP ${e.statusCode}` : e.message}${e.body ? ` ${String(e.body).trim().slice(0, 120)}` : ''}`;
+        console.log(`Envio falhou (${ultimoErro}).`);
+      }
       return false;
     }
   }
@@ -252,6 +257,7 @@ async function principal() {
   const subs = ciclo.subscricoes || [];
   const resumo = [];
   const avisosFeitos = [];
+  let enviadas = 0;
   for (const m of mensagens) {
     const alvo = subs.filter(m.para);
     let ok = 0;
@@ -259,17 +265,27 @@ async function principal() {
       const r = await Promise.all(alvo.slice(i, i + 20).map((s) => enviar(s, m)));
       ok += r.filter(Boolean).length;
     }
+    enviadas += ok;
     if (m.aviso) avisosFeitos.push({ id: m.aviso, enviados: ok });
     resumo.push(`[${m.tema}] ${m.titulo}: ${ok} de ${alvo.length}`);
   }
 
-  await rpc('push_concluir', {
+  const conclusao = {
     p_token: PUSH_TOKEN,
     p_chaves: novos.map((a) => a.chave),
     p_avisos: avisosFeitos,
     p_relatos: ciclo.relatos || [],
     p_remover: [...mortas],
-  });
+  };
+  const estado = { inscritos: subs.length, mensagens: mensagens.length, enviadas, erros, ultimo_erro: ultimoErro || null, apagadas: mortas.size };
+  try {
+    await rpc('push_concluir', { ...conclusao, p_resumo: estado });
+  } catch (e) {
+    // Base de dados ainda sem o resumo (notificacoes.sql antigo): marca na mesma, sem ele,
+    // para nunca voltar a enviar o que já foi enviado.
+    if (!/PGRST202|HTTP 404/.test(e.message)) throw e;
+    await rpc('push_concluir', conclusao);
+  }
   console.log(`Notificações: ${subs.length} telemóvel(is) inscrito(s), ${mensagens.length} mensagem(ns), ${mortas.size} inscrição(ões) apagada(s), ${erros} erro(s).`);
   for (const r of resumo) console.log(`  ${r}`);
 }

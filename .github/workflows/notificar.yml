@@ -1,0 +1,36 @@
+name: Enviar notificações
+
+# Envio imediato das notificações, sem publicar a app. O Supabase pede-o logo que um
+# administrador envia um aviso da Unidade Local ou muda o estado de um relato (ver
+# supabase/notificacoes.sql, "Envio imediato"). A verificação de 10 em 10 minutos continua
+# no fim de pages.yml. As duas partilham o grupo "notificacoes": nunca correm ao mesmo tempo
+# nem são canceladas a meio, para não repetir mensagens.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notificacoes
+  cancel-in-progress: false
+
+jobs:
+  notificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enviar as notificações
+        run: |
+          if [ -z "$PUSH_TOKEN" ] || [ -z "$VAPID_PRIVATE_KEY" ]; then
+            echo "Notificações por configurar (faltam os segredos PUSH_TOKEN e VAPID_PRIVATE_KEY)."
+            exit 0
+          fi
+          npm install --no-save --no-audit --no-fund web-push@3.6.7
+          node scripts/push.mjs
+        env:
+          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}

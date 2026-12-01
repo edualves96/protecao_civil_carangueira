@@ -162,18 +162,34 @@ begin
   );
 end $$;
 
--- Depois de enviar: marca o que foi enviado e apaga as inscrições que já não existem.
+-- Resumo da última verificação (quantos telemóveis, quantas mensagens, erros), para a
+-- administração mostrar. Só os admins o leem, pela função push_estado_admin.
+create table if not exists public.push_estado (
+  id int primary key default 1 check (id = 1),
+  resumo jsonb not null default '{}',
+  em timestamptz not null default now()
+);
+alter table public.push_estado enable row level security;
+
+-- Depois de enviar: marca o que foi enviado, apaga as inscrições que já não existem e guarda
+-- o resumo. (A versão antiga, sem o resumo, é apagada para não haver duas.)
+drop function if exists public.push_concluir(text, text[], jsonb, jsonb, text[]);
 create or replace function public.push_concluir(
   p_token text,
   p_chaves text[] default '{}',
   p_avisos jsonb default '[]',     -- [{ "id": "...", "enviados": 12 }]
   p_relatos jsonb default '[]',    -- [{ "id": "...", "estado": "resolvido" }]
-  p_remover text[] default '{}'
+  p_remover text[] default '{}',
+  p_resumo jsonb default null      -- { "inscritos": 3, "mensagens": 1, "enviadas": 3, "erros": 0, ... }
 ) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.push_token_valido(p_token) then
     raise exception 'Código de envio inválido.' using errcode = '28000';
+  end if;
+  if p_resumo is not null then
+    insert into public.push_estado (id, resumo, em) values (1, p_resumo, now())
+    on conflict (id) do update set resumo = excluded.resumo, em = now();
   end if;
   insert into public.push_enviados (chave) select distinct unnest(p_chaves) on conflict (chave) do nothing;
   update public.avisos_unidade a set enviado_em = now(), enviados = x.enviados
@@ -188,9 +204,103 @@ begin
 end $$;
 
 revoke all on function public.push_ciclo(text) from public;
-revoke all on function public.push_concluir(text, text[], jsonb, jsonb, text[]) from public;
+revoke all on function public.push_concluir(text, text[], jsonb, jsonb, text[], jsonb) from public;
 grant execute on function public.push_ciclo(text) to anon, authenticated;
-grant execute on function public.push_concluir(text, text[], jsonb, jsonb, text[]) to anon, authenticated;
+grant execute on function public.push_concluir(text, text[], jsonb, jsonb, text[], jsonb) to anon, authenticated;
+
+-- Para a administração: quantos telemóveis têm as notificações ligadas e como correu a
+-- última verificação.
+create or replace function public.push_estado_admin() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.e_admin() then
+    raise exception 'Só os administradores veem o estado do envio.' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'inscritos', (select count(*) from public.push_subscricoes),
+    'unidade', (select count(*) from public.push_subscricoes where 'unidade' = any(temas)),
+    'ultima', (select e.resumo || jsonb_build_object('em', e.em) from public.push_estado e where e.id = 1)
+  );
+end $$;
+revoke all on function public.push_estado_admin() from public, anon;
+grant execute on function public.push_estado_admin() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Envio imediato: um aviso novo da Unidade Local, ou um relato que passa a "em tratamento" ou
+-- "resolvido", pede logo ao GitHub para correr o envio (.github/workflows/notificar.yml), em
+-- vez de esperar pela verificação de 10 em 10 minutos. Chega em cerca de um minuto.
+--
+-- Precisa de um token do GitHub (fine-grained, só este repositório, permissão "Actions: Read
+-- and write"), guardado no cofre do Supabase. Uma vez, no SQL Editor (troque pelo seu token):
+--   select vault.create_secret('github_pat_...', 'github_token_notificacoes');
+-- Para o trocar quando expirar:
+--   select vault.update_secret((select id from vault.secrets where name = 'github_token_notificacoes'), 'github_pat_...');
+-- Sem o token, nada falha: os avisos seguem na verificação de 10 em 10 minutos.
+-- ---------------------------------------------------------------------------
+create extension if not exists pg_net;
+
+-- Pede ao GitHub para correr o envio agora. Nunca dá erro: sem token ou sem rede, os avisos
+-- seguem na verificação de 10 em 10 minutos.
+create or replace function public.push_pedir_envio_agora() returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  token text;
+begin
+  select decrypted_secret into token from vault.decrypted_secrets where name = 'github_token_notificacoes' limit 1;
+  if token is null or token = '' then return; end if;
+  perform net.http_post(
+    url := 'https://api.github.com/repos/edualves96/protecao_civil_carangueira/actions/workflows/notificar.yml/dispatches',
+    body := jsonb_build_object('ref', 'ccr-d836c5a6-1m8oud'),
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || token,
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'upcc-notificacoes',
+      'Content-Type', 'application/json'
+    ),
+    timeout_milliseconds := 10000
+  );
+exception when others then
+  -- Um problema aqui nunca impede o aviso nem a mudança de estado de ficarem guardados.
+  raise warning 'Envio imediato não pedido: %', sqlerrm;
+end $$;
+revoke all on function public.push_pedir_envio_agora() from public, anon, authenticated;
+
+create or replace function public.push_pedir_envio() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.push_pedir_envio_agora();
+  return null;
+end $$;
+revoke all on function public.push_pedir_envio() from public, anon, authenticated;
+
+-- Botão "Reenviar" da administração: volta a pôr o aviso por enviar e pede o envio logo.
+create or replace function public.push_reenviar_aviso(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.e_admin() then
+    raise exception 'Só os administradores podem reenviar avisos.' using errcode = '42501';
+  end if;
+  update public.avisos_unidade set enviado_em = null, enviados = null where id = p_id;
+  if not found then
+    raise exception 'Este aviso já não existe.' using errcode = 'P0002';
+  end if;
+  perform public.push_pedir_envio_agora();
+end $$;
+revoke all on function public.push_reenviar_aviso(uuid) from public, anon;
+grant execute on function public.push_reenviar_aviso(uuid) to authenticated;
+
+drop trigger if exists avisos_enviar_ja on public.avisos_unidade;
+create trigger avisos_enviar_ja after insert on public.avisos_unidade
+  for each statement execute function public.push_pedir_envio();
+
+drop trigger if exists relatos_enviar_ja on public.relatos;
+create trigger relatos_enviar_ja after update of estado on public.relatos
+  for each row when (new.estado is distinct from old.estado and new.estado in ('em_curso', 'resolvido'))
+  execute function public.push_pedir_envio();
+
+-- Ver se os pedidos ao GitHub correram bem (204 = pedido aceite; 401 = token errado ou expirado):
+--   select status_code, created from net._http_response order by created desc limit 5;
 
 -- ---------------------------------------------------------------------------
 -- Código de envio: só se cria na primeira vez

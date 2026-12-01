@@ -6,6 +6,31 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.15.1 (1 Dec 2026)
+- **Unit notices go out on "Enviar o aviso"**, once, in about a minute, instead of on the next
+  10-minute check. A database trigger (`supabase/notificacoes.sql`, "Envio imediato") calls the
+  GitHub API through `pg_net` to start `.github/workflows/notificar.yml`, a send-only workflow
+  (no deploy). Report status changes to "em tratamento" or "resolvido" do the same. It needs a
+  fine-grained GitHub token (this repository, "Actions: Read and write") stored in Supabase Vault
+  as `github_token_notificacoes`; without it, or if GitHub is down, nothing fails and the
+  10-minute check still delivers. Both senders share the `notificacoes` concurrency group, so
+  they never run at once.
+- **Admin "Avisos" tab**: "Reenviar" sends a notice again (`push_reenviar_aviso`, admins only).
+  The list shows "A enviar…" and refreshes itself every 10 seconds until the notice is sent.
+- A re-sent notice rings again on the phone even if the first one is still showing (`renotify`).
+- **Send status in the Avisos tab**: how many phones receive unit notices, when the last check
+  ran, how many notifications went out and the last push-service error (a 401/403 hints at a
+  VAPID key mismatch). The sender stores a summary through `push_concluir`'s new `p_resumo`
+  (falls back to the old call if the database wasn't updated yet); admins read it with
+  `push_estado_admin`.
+- **Form spacing** (Fitts and proximity): a submit button now sits 24 px below the last field
+  (it touched the box before, e.g. "Entrar", "Enviar a sugestão", "Enviar o aviso"); an error
+  message sits between them, closer to the button; the secondary link under a button keeps a
+  44 px target; card action rows get 18 px; the list after an admin form starts 40 px below
+  the button. The admin account row wraps on narrow screens and separates "Mudar a
+  palavra-passe" from "Sair". The unit notice on the home screen drops its thick left border
+  and the label above the title (source and time now sit below the text).
+
 ## 0.15.0 (1 Dec 2026)
 Phase 4 of the plan: push notifications.
 - **"Notificações"** (`#/notificacoes`, `app/js/notificacoes.js`; linked from the home screen,

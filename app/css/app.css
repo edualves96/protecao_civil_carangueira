@@ -1087,7 +1087,6 @@ svg.lig-ic { width: 22px; height: 22px; color: var(--azul); }
 .mapa.mapa-rel { height: min(40vh, 340px); }
 .rel-erro-msg { min-height: 1.4em; margin-top: 12px; font-size: 15px; font-weight: 700; color: var(--vermelho); }
 .rel-erro-msg:empty { min-height: 0; margin: 0; }
-.rel-enviar { margin-top: 8px; }
 .rel-ok { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding: 14px; border-radius: 12px; background: #E2F0E5; color: #1D5B2B; font-size: 16px; line-height: 1.45; }
 .rel-ok svg.i { flex: none; width: 24px; height: 24px; stroke-width: 2.6; }
 .rel-ok b { display: block; }
@@ -1106,10 +1105,12 @@ svg.lig-ic { width: 22px; height: 22px; color: var(--azul); }
 .sug-t { font-size: 16px; line-height: 1.45; }
 .sug-m { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; font-size: 13px; color: var(--tinta-2); }
 .sug-r { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--branco); font-size: 15px; line-height: 1.45; }
-.adm-quem { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; color: var(--tinta-2); }
-.adm-quem svg.i { width: 18px; height: 18px; }
-.adm-quem .av-repor { margin: 0; }
-.adm-quem span { margin-right: auto; }
+/* Conta: o email ocupa a linha; "Mudar a palavra-passe" e "Sair" ficam separados entre si
+   (dois toques diferentes, não colados) e passam para a linha de baixo num ecrã estreito. */
+.adm-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; margin-bottom: 18px; font-size: 14px; color: var(--tinta-2); }
+.adm-quem svg.i { flex: none; width: 18px; height: 18px; }
+.adm-quem .av-repor { display: inline-flex; align-items: center; margin: 0; }
+.adm-quem > span { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0; min-height: 44px; overflow-wrap: anywhere; }
 .adm-form { max-width: 520px; }
 .adm-c { padding: 16px 0; border-bottom: 1px solid var(--linha); }
 .adm-c-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 17px; }
@@ -1122,7 +1123,9 @@ svg.lig-ic { width: 22px; height: 22px; color: var(--azul); }
 .adm-foto img { display: block; max-width: 100%; max-height: 420px; margin-top: 8px; border-radius: 10px; }
 .adm-editar { margin-top: 6px; }
 .fld select { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 10px 12px; border: 2px solid #B9C0C9; border-radius: 10px; background: var(--branco); font: inherit; font-size: 17px; color: var(--tinta); }
-.adm-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.adm-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+.adm-envio:not(:empty) { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #EEF3F9; font-size: 15px; line-height: 1.45; }
+.adm-envio-erro { margin-top: 6px; font-weight: 700; color: var(--vermelho); }
 .av-b.adm-b { width: auto; min-height: 48px; padding: 8px 16px; }
 .adm-apagar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: 15px; font-weight: 700; color: var(--vermelho); }
 .adm-apagar svg.i { width: 18px; height: 18px; }
@@ -1156,20 +1159,20 @@ svg.lig-ic { width: 22px; height: 22px; color: var(--azul); }
 
 /* Notificações: estado e botão do ecrã, e os avisos da Unidade Local no início */
 .push-estado { margin-top: 18px; }
-.push-estado .btn-sec { margin-top: 12px; }
+.push-estado .btn-sec { margin-top: 16px; }
 .push-msg { padding: 14px 16px; border-radius: 12px; background: #EEF3F9; font-size: 16px; line-height: 1.45; }
-.push-msg + .btn { margin-top: 12px; }
+.push-msg + .btn { margin-top: 16px; }
 .push-ok { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: #1B5E20; }
 .push-ok svg.i { flex: none; width: 24px; height: 24px; }
 .push-dica { margin-top: 8px; font-size: 14px; color: var(--tinta-2); text-align: center; }
 .push-estado .rel-erro-msg { margin-top: 10px; }
 .avu { margin-top: 18px; }
-.avu-a { padding: 14px 16px; border-radius: 12px; border-left: 5px solid #E65100; background: #FFF3E0; }
+.avu-a { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid #F2C893; border-radius: 12px; background: #FFF3E0; }
 .avu-a + .avu-a { margin-top: 10px; }
-.avu-k { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #7A3200; }
-.avu-k svg.i { width: 16px; height: 16px; }
-.avu-t { margin-top: 4px; font-family: var(--f-titulo); font-weight: 700; font-size: 20px; line-height: 1.2; }
+.avu-a > svg.i { flex: none; width: 24px; height: 24px; margin-top: 1px; color: #B34700; }
+.avu-t { font-family: var(--f-titulo); font-weight: 700; font-size: 20px; line-height: 1.2; text-wrap: balance; }
 .avu-d { margin-top: 4px; font-size: 16px; line-height: 1.45; }
+.avu-m { margin-top: 6px; font-size: 13px; font-weight: 700; color: #7A3200; }
 .op-txt { flex: 1; min-width: 0; }
 .op-t { display: block; font-size: 17px; font-weight: 700; line-height: 1.3; }
 .op-d { display: block; margin-top: 3px; font-size: 15px; line-height: 1.4; color: var(--tinta-2); }
@@ -1190,6 +1193,20 @@ svg.lig-ic { width: 22px; height: 22px; color: var(--azul); }
 .av-b:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .av-dica { margin-top: 10px; }
 .av-dica a { color: var(--azul); font-weight: 700; }
+
+/* Formulários: os campos são um grupo e o botão que os envia é outro, por isso fica bem
+   afastado do último campo (lei da proximidade: rótulo e caixa a 6 px, campo a campo 14 px,
+   campos e botão 24 px). A mensagem de erro fica junto do botão a que diz respeito, e a
+   ligação secundária ("Esqueci-me da palavra-passe") logo por baixo, com área de toque de
+   44 px (lei de Fitts). */
+form > .av-b { margin-top: 24px; }
+form > .rel-erro-msg:not(:empty) { margin-top: 18px; }
+form > .rel-erro-msg:not(:empty) + .av-b { margin-top: 12px; }
+form > .av-b + .av-repor { display: block; margin-top: 8px; }
+[data-adm] > .av-b { margin-top: 24px; }
+/* A lista que vem a seguir a um formulário (por exemplo "Avisos enviados") começa mais longe
+   do botão, para não parecer parte do formulário. */
+section:has(> form) + .guia-sec { padding-top: 40px; }
 .row-avisar > svg.i:first-child { color: var(--azul); }
 
 /* Localização recebida */

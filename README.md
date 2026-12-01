@@ -187,6 +187,14 @@ One-time setup:
      half is `VAPID_PUBLICA` in `app/js/config.js`.
 3. Until both secrets exist, the job just logs "por configurar" and the app's "Ativar" button
    fails gracefully if the SQL hasn't been run.
+4. **Instant sending** of unit notices and report status (otherwise they wait for the 10-minute
+   check): create a fine-grained GitHub token (github.com → Settings → Developer settings →
+   Fine-grained tokens; only this repository; permission "Actions: Read and write"). In the
+   Supabase SQL Editor, run once: `select vault.create_secret('github_pat_...', 'github_token_notificacoes');`
+   The trigger then starts `.github/workflows/notificar.yml` within seconds. When the token
+   expires, replace it with `vault.update_secret` (see the comment in `notificacoes.sql`). To check
+   the last requests: `select status_code, created from net._http_response order by created desc limit 5;`
+   (204 means GitHub accepted it).
 
 To see what would be sent right now, without sending: `node scripts/push.mjs --ensaio`. With
 made-up data: `--dados=folder` (with `fogos.json`, `tempo.json` and `ipma.json`).

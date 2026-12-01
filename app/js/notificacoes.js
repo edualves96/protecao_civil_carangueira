@@ -205,9 +205,12 @@ export function blocoAvisosUnidade() {
   return `
     <section class="avu" aria-label="Avisos da Unidade Local">${lista.map((a) => `
       <div class="avu-a">
-        <p class="avu-k">${icon('alert')}Aviso da Unidade Local · ${quando(Date.parse(a.criado_em))}</p>
-        <p class="avu-t">${esc(a.titulo)}</p>
-        <p class="avu-d">${esc(a.texto)}</p>
+        ${icon('alert')}
+        <div>
+          <p class="avu-t">${esc(a.titulo)}</p>
+          <p class="avu-d">${esc(a.texto)}</p>
+          <p class="avu-m">Unidade Local de Proteção Civil · ${quando(Date.parse(a.criado_em))}</p>
+        </div>
       </div>`).join('')}
     </section>`;
 }

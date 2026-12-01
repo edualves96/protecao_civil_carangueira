@@ -2,9 +2,17 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.15.0';
+export const VERSAO = '0.15.1';
 
 export const NOVIDADES = [
+  {
+    versao: '0.15.1',
+    data: '01/12/2026',
+    itens: [
+      'Os avisos da Unidade Local chegam aos telemóveis cerca de um minuto depois de enviados, uma única vez. O mesmo para a mudança de estado dos seus relatos.',
+      'Os botões dos formulários (enviar um relato, uma sugestão, entrar) ficam mais afastados das caixas de texto, para não se tocar no sítio errado.',
+    ],
+  },
   {
     versao: '0.15.0',
     data: '01/12/2026',

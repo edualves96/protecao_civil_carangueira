@@ -2,7 +2,7 @@
 // Estratégia: rede primeiro (para ter sempre a versão mais recente) e, sem rede, a cópia guardada.
 // Ao publicar uma nova versão, atualize VERSAO para renovar a cópia guardada.
 
-const VERSAO = '0.15.0';
+const VERSAO = '0.15.1';
 const CACHE = `pcc-${VERSAO}`;
 
 const FICHEIROS = [
@@ -116,6 +116,7 @@ self.addEventListener('push', (e) => {
     body: d.b || '',
     icon: 'icons/icon-192.png',
     tag: d.tag || undefined,
+    renotify: Boolean(d.tag), // um aviso reenviado volta a tocar, mesmo que o anterior ainda lá esteja
     lang: 'pt-PT',
     data: { rota: /^#\//.test(d.u || '') ? d.u : '#/' },
   }));
