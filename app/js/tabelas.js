@@ -15,15 +15,19 @@ export function tabela(id) {
 }
 
 // Nível da tabela para um valor: os limites são os das linhas, pela mesma ordem.
-const LIMITES = { chuva: [2.5, 10, 20, 40], vento: [30, 50, 70, 90, 130] };
+// Chuva: acima de cada limite (mm por hora). Vento: os avisos do IPMA para as rajadas, em
+// km/h inteiros, a partir de cada limite (70 a 90 amarelo, 91 a 130 laranja, 131 ou mais vermelho).
+const LIMITES = { chuva: [2.5, 10, 20, 40], vento: [70, 91, 131] };
 const NOMES = {
   chuva: ['Chuva fraca', 'Chuva moderada', 'Chuva forte', 'Chuva muito forte', 'Chuva extrema'],
-  vento: ['Vento fraco a moderado', 'Vento moderado a forte', 'Vento forte', 'Rajadas fortes', 'Rajadas muito fortes', 'Rajadas extremas'],
+  vento: ['Rajadas', 'Rajadas fortes (aviso amarelo)', 'Rajadas muito fortes (aviso laranja)', 'Rajadas extremas (aviso vermelho)'],
 };
 // Devolve { i, nome, cuidados } ou null quando não há chuva (menos de 0,1 mm).
 export function nivel(id, valor) {
   if (!(valor > 0) || (id === 'chuva' && valor < 0.1)) return null;
-  const i = LIMITES[id].filter((l) => valor > l).length;
+  const i = id === 'vento'
+    ? LIMITES.vento.filter((l) => Math.round(valor) >= l).length
+    : LIMITES[id].filter((l) => valor > l).length;
   const linha = tabela(id)?.linhas?.[i];
   return { i, nome: NOMES[id][i], cuidados: linha?.cuidados || '', ancora: linha ? `tab-${id}-${i}` : '' };
 }

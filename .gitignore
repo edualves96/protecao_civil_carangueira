@@ -5,3 +5,4 @@ Thumbs.db
 fogos.txt
 # Gerado no GitHub Actions a partir do Fogos.pt
 app/dados/
+handoff.md

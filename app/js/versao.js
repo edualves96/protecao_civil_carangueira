@@ -2,9 +2,24 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.13.0';
+export const VERSAO = '0.14.0';
 
 export const NOVIDADES = [
+  {
+    versao: '0.14.0',
+    data: '01/12/2026',
+    itens: [
+      'Reportar uma situação: envie à Unidade Local uma árvore caída, uma estrada obstruída, um terreno por limpar ou outra situação de risco, com uma fotografia tirada na app (com a data, a hora e o local escritos por cima) e o sítio no mapa.',
+      'Sem rede, o relato fica guardado e segue sozinho quando a rede voltar. Pode acompanhar o estado dos seus relatos.',
+      'Sugestões: diga o que gostava de ver na app. Depois de decididas, ficam à vista de todos, sem o nome de quem as fez.',
+      'Estradas cortadas indicadas pela Unidade Local, no Mapa da freguesia.',
+      'Nova página "Os seus dados", com o que sai do telemóvel e quem o vê. Na primeira vez que abre a app, um aviso curto resume-a.',
+      'Antes de abrir a câmara ou de enviar a sua localização pela primeira vez, a app explica para que é e pergunta.',
+      'Contactos úteis: Proteção Civil Municipal de Leiria, o número verde e a Câmara Municipal. Em Comunicar online, como receber os avisos da Proteção Civil de Leiria no WhatsApp.',
+      'Tabela do vento com os níveis de aviso do IPMA para as rajadas.',
+      'Fogos: o que quer dizer cada estado de uma ocorrência (em curso, em resolução, vigilância…).',
+    ],
+  },
   {
     versao: '0.13.0',
     data: '01/12/2026',

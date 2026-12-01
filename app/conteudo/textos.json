@@ -12,7 +12,7 @@
     "secoes": [
       {
         "titulo": "Privacidade",
-        "texto": "Não tem contas, publicidade nem rastreamento. O que guardar na app, como o kit ou o plano da família, fica só neste aparelho."
+        "texto": "Não tem contas, publicidade nem rastreamento. O que guardar na app, como o kit ou o plano da família, fica só neste aparelho. Os relatos e as sugestões que enviar seguem para a Unidade Local: veja \"Como são usados os seus dados\", no fim desta página."
       },
       {
         "titulo": "Fontes",
@@ -33,5 +33,47 @@
     "urgente": "Fogo, pessoas em perigo ou um acidente a acontecer agora? Ligue 112.",
     "telefone": "808 200 520",
     "formulario": "https://www.gnr.pt/ambiente.aspx"
+  },
+  "privacidade": {
+    "aviso": {
+      "titulo": "Os seus dados",
+      "texto": "Antes de começar, saiba o que acontece aos seus dados nesta app.",
+      "pontos": [
+        "O kit, o plano da família e as suas escolhas ficam só neste telemóvel.",
+        "A localização e a câmara só são usadas quando toca num botão que as usa. A app pergunta antes da primeira vez.",
+        "Os relatos e as fotografias que enviar só são vistos pelos administradores da Unidade Local e ficam guardados até um administrador os apagar."
+      ]
+    },
+    "intro": "A maior parte desta app funciona só no seu telemóvel. Esta página explica o que sai do telemóvel, quando e quem o vê.",
+    "secoes": [
+      {
+        "titulo": "O que fica só no seu telemóvel",
+        "texto": "O kit de emergência, a mochila, o kit do carro, o plano da família, os pontos de encontro e as suas escolhas na app ficam guardados só neste telemóvel. Não são enviados para lado nenhum."
+      },
+      {
+        "titulo": "A sua localização",
+        "texto": "A app só pede a localização quando toca num botão que a usa (por exemplo \"Onde estou\" ou \"Usar a minha localização\"). Antes de a usar para a enviar, a app explica para que é e pergunta, da primeira vez. Depois, o telemóvel também pode pedir autorização.\n\nA localização só sai do telemóvel nas mensagens que envia em \"Avisar a família\" e nos relatos que envia à Unidade Local."
+      },
+      {
+        "titulo": "A câmara",
+        "texto": "A app só abre a câmara quando toca em \"Tirar uma fotografia\", num relato, e pergunta antes da primeira vez. A fotografia fica só no telemóvel até tocar em \"Enviar à Unidade Local\"."
+      },
+      {
+        "titulo": "Relatos (Reportar uma situação)",
+        "texto": "Quando envia um relato, seguem para a Unidade Local de Proteção Civil: o tipo de situação, a descrição, o sítio, a fotografia (com a data, a hora e o local escritos por cima) e, se os escrever, o seu nome e contacto.\n\nSó os administradores da Unidade Local e da Junta de Freguesia os veem, para tratar a situação. Os relatos e as fotografias ficam guardados até um administrador os apagar."
+      },
+      {
+        "titulo": "Sugestões",
+        "texto": "As sugestões são enviadas sem nome. Depois de decididas, ficam à vista de todos na app, como aprovadas ou não aprovadas. Não escreva dados pessoais numa sugestão."
+      },
+      {
+        "titulo": "Onde ficam os dados",
+        "texto": "Os relatos e as sugestões ficam guardados num serviço de base de dados (Supabase), com acesso só para os administradores. A previsão do tempo, os avisos, os sismos e os incêndios vêm de serviços públicos (IPMA, Open-Meteo e Fogos.pt) e não recebem dados seus."
+      },
+      {
+        "titulo": "Os seus direitos",
+        "texto": "Pode pedir para ver, corrigir ou apagar os dados de um relato que enviou. Contacte a Junta de Freguesia de Caranguejeira pelo 244 734 437."
+      }
+    ]
   }
 }

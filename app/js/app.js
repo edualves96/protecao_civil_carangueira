@@ -3,6 +3,9 @@
 import { resolver } from './screens.js';
 import { carregarConteudo } from './conteudo.js';
 import { iniciarInstalacao, atualizar as atualizarInstalacao, instalar, dispensar, fecharGuia } from './install.js';
+import { lerLigacaoDoEmail, sessao } from './servidor.js';
+import { enviarFila } from './relatos.js';
+import { verificarPrivacidade } from './autorizacoes.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 const view = $('#view');
@@ -60,6 +63,8 @@ function mostrar({ manter = false } = {}) {
   window.scrollTo(0, 0);
   if (jaNavegou) view.focus({ preventScroll: true });
   jaNavegou = true;
+  // Na primeira vez que a app abre: o aviso sobre os dados, para aceitar.
+  verificarPrivacidade(nome);
 }
 
 // Ecrãs com dados do IPMA: voltam a desenhar-se quando chegam dados novos,
@@ -142,7 +147,8 @@ document.addEventListener('keydown', (e) => {
 function atualizarRede() {
   document.documentElement.classList.toggle('offline', !navigator.onLine);
 }
-window.addEventListener('online', () => { atualizarRede(); atualizarDados(); });
+// Quando a rede volta, envia os relatos que ficaram à espera no telemóvel.
+window.addEventListener('online', () => { atualizarRede(); atualizarDados(); enviarFila(); });
 window.addEventListener('offline', atualizarRede);
 
 /* ---------- Funcionar sem internet (service worker) ---------- */
@@ -154,15 +160,27 @@ if ('serviceWorker' in navigator && origemSegura) {
 
 /* ---------- Arranque ---------- */
 
+// Ligações dos emails de convite e de nova palavra-passe: a sessão vem no endereço, antes da
+// rota normal. Troca-se logo pela página de administração, para o token não ficar à vista.
+const rotaDoEmail = lerLigacaoDoEmail();
+if (rotaDoEmail) history.replaceState(null, '', `${location.pathname}${location.search}${rotaDoEmail}`);
+
+// O item "Administração" do menu só aparece com uma sessão aberta.
+const itemAdmin = menu.querySelector('[data-admin]');
+const mostrarItemAdmin = () => { if (itemAdmin) itemAdmin.hidden = !sessao(); };
+window.addEventListener('pcc:sessao', mostrarItemAdmin);
+
 iniciarInstalacao();
 atualizarRede();
 sincronizarMenu();
+mostrarItemAdmin();
 
 // O conteúdo editável (kit, contactos, guias, textos) carrega antes do primeiro ecrã.
 carregarConteudo()
   .then(() => {
     window.addEventListener('hashchange', mostrar);
     mostrar();
+    enviarFila();
   })
   .catch(() => {
     view.innerHTML = `

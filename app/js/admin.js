@@ -1,0 +1,358 @@
+// Área de administração (só para quem está na tabela admins do Supabase): tratar os relatos,
+// decidir as sugestões e indicar estradas cortadas. Entra-se com email e palavra-passe;
+// as contas são criadas por convite no Supabase (ver "Servidor" no README).
+// Não aparece no menu sem sessão: abre-se em upcc.pt/#/admin.
+
+import { esc, paraTel } from './conteudo.js';
+import { icon } from './icons.js';
+import { ler, guardar } from './store.js';
+import {
+  pedir, sessao, entrar, sair, tokenValido, eAdmin, pedirNovaPalavraPasse, mudarPalavraPasse,
+  enderecoFoto, servidorConfigurado, semRede,
+} from './servidor.js';
+import { nomeCategoria, ESTADOS } from './relatos.js';
+import { quando } from './ipma.js';
+import { criarMapa } from './mapa.js';
+import { ondeFica } from './localizacao.js';
+import { carregarMapa } from './mapabase.js';
+
+const SECOES = [['relatos', 'Relatos'], ['sugestoes', 'Sugestões'], ['cortes', 'Estradas cortadas']];
+const ESTADOS_SUG = { em_analise: 'Em análise', aprovada: 'Aprovada', nao_aprovada: 'Não aprovada' };
+let filtroRelatos = 'abertos';
+
+async function api(caminho, opcoes = {}) {
+  const token = await tokenValido();
+  if (!token) { const e = new Error('A sessão terminou. Entre outra vez.'); e.status = 401; throw e; }
+  return pedir(caminho, { ...opcoes, token });
+}
+// Muda de secção; se o endereço já for esse (por exemplo depois de entrar), volta a desenhar.
+function irPara(zona, sub) {
+  const alvo = `#/admin/${sub}`;
+  if (location.hash === alvo) iniciar(zona, sub);
+  else location.hash = alvo;
+}
+const mensagemErro = (e) => {
+  if (semRede(e)) return 'Sem internet. Tente outra vez quando houver rede.';
+  // O envio de emails do Supabase tem um limite por hora (convites e palavras-passe).
+  if (e.status === 429 || /rate limit/i.test(e.message)) return 'Foram enviados demasiados emails numa hora. Tente outra vez mais tarde.';
+  return e.message;
+};
+
+export function corpoAdmin() {
+  return '<div data-adm><p class="nota">A carregar…</p></div>';
+}
+
+export function montarAdmin(raiz, sub) {
+  const zona = raiz.querySelector('[data-adm]');
+  if (!zona) return;
+  if (!servidorConfigurado()) { zona.innerHTML = '<p class="nota">O servidor ainda não está configurado (app/js/config.js).</p>'; return; }
+  iniciar(zona, sub || 'relatos');
+}
+
+async function iniciar(zona, sub) {
+  if (sub === 'palavra-passe' && sessao()) { mostrarPalavraPasse(zona); return; }
+  const token = await tokenValido();
+  if (!token) { mostrarEntrar(zona); return; }
+  let admin = false;
+  try { admin = await eAdmin(token); } catch (e) {
+    zona.innerHTML = `<p class="rel-erro-msg">${esc(mensagemErro(e))}</p>`;
+    return;
+  }
+  if (!admin) {
+    zona.innerHTML = `
+      <p class="intro">A conta ${esc(sessao()?.email || '')} não é de administrador.</p>
+      <p class="nota">Peça a quem gere a app para a acrescentar à lista de administradores.</p>
+      <button type="button" class="av-b av-b2" data-sair>${icon('close')}<span>Sair</span></button>`;
+    zona.querySelector('[data-sair]').addEventListener('click', () => { sair(); mostrarEntrar(zona); });
+    return;
+  }
+  const secao = SECOES.some(([id]) => id === sub) ? sub : 'relatos';
+  zona.innerHTML = `
+    <p class="adm-quem">${icon('pessoas')}<span>${esc(sessao()?.email || '')}</span><a class="av-repor" href="#/admin/palavra-passe">Mudar a palavra-passe</a><button type="button" class="av-repor" data-sair>Sair</button></p>
+    <nav class="abas" aria-label="Administração">${SECOES.map(([id, nome]) => `<a class="aba" href="#/admin/${id}"${id === secao ? ' aria-current="page"' : ''}>${nome}</a>`).join('')}</nav>
+    <div data-adm-secao><p class="nota">A carregar…</p></div>`;
+  zona.querySelector('[data-sair]').addEventListener('click', () => { sair(); mostrarEntrar(zona); });
+  const alvo = zona.querySelector('[data-adm-secao]');
+  if (secao === 'relatos') secaoRelatos(alvo);
+  else if (secao === 'sugestoes') secaoSugestoes(alvo);
+  else secaoCortes(alvo);
+}
+
+/* ---------- Entrar e palavra-passe ---------- */
+
+function mostrarEntrar(zona) {
+  const erroLigacao = ler('erro-ligacao', '');
+  if (erroLigacao) guardar('erro-ligacao', '');
+  zona.innerHTML = `
+    <p class="intro">Área para os administradores da Unidade Local de Proteção Civil.</p>
+    ${erroLigacao ? `<p class="rel-erro-msg">${esc(erroLigacao)}</p>` : ''}
+    <form class="adm-form" data-entrar novalidate>
+      <label class="fld"><span class="fld-r">Email</span><input type="email" autocomplete="username" required data-email></label>
+      <label class="fld"><span class="fld-r">Palavra-passe</span><input type="password" autocomplete="current-password" required data-pp></label>
+      <p class="rel-erro-msg" role="alert" data-erro></p>
+      <button type="submit" class="av-b av-b1">${icon('check')}<span>Entrar</span></button>
+      <button type="button" class="av-repor" data-esqueci>Esqueci-me da palavra-passe</button>
+    </form>`;
+  const form = zona.querySelector('[data-entrar]');
+  const erro = zona.querySelector('[data-erro]');
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    erro.textContent = '';
+    const email = zona.querySelector('[data-email]').value.trim();
+    const pp = zona.querySelector('[data-pp]').value;
+    if (!email || !pp) { erro.textContent = 'Escreva o email e a palavra-passe.'; return; }
+    try {
+      await entrar(email, pp);
+      irPara(zona, 'relatos');
+    } catch (e) {
+      erro.textContent = e.status === 400 ? 'Email ou palavra-passe errados.' : mensagemErro(e);
+    }
+  });
+  zona.querySelector('[data-esqueci]').addEventListener('click', async () => {
+    const email = zona.querySelector('[data-email]').value.trim();
+    if (!email) { erro.textContent = 'Escreva primeiro o seu email.'; return; }
+    try {
+      await pedirNovaPalavraPasse(email);
+      erro.textContent = '';
+      erro.insertAdjacentHTML('afterend', '<p class="nota">Se o email for de um administrador, recebe uma ligação para escolher uma palavra-passe nova.</p>');
+    } catch (e) { erro.textContent = mensagemErro(e); }
+  });
+}
+
+function mostrarPalavraPasse(zona) {
+  zona.innerHTML = `
+    <p class="intro">Escolha a sua palavra-passe para entrar na área de administração.</p>
+    <form class="adm-form" data-pp-form novalidate>
+      <label class="fld"><span class="fld-r">Palavra-passe nova</span><span class="fld-a">Pelo menos 8 caracteres.</span><input type="password" autocomplete="new-password" minlength="8" required data-pp1></label>
+      <label class="fld"><span class="fld-r">Repita a palavra-passe</span><input type="password" autocomplete="new-password" minlength="8" required data-pp2></label>
+      <p class="rel-erro-msg" role="alert" data-erro></p>
+      <button type="submit" class="av-b av-b1">${icon('check')}<span>Guardar a palavra-passe</span></button>
+    </form>`;
+  zona.querySelector('[data-pp-form]').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const erro = zona.querySelector('[data-erro]');
+    const p1 = zona.querySelector('[data-pp1]').value;
+    const p2 = zona.querySelector('[data-pp2]').value;
+    if (p1.length < 8) { erro.textContent = 'A palavra-passe precisa de pelo menos 8 caracteres.'; return; }
+    if (p1 !== p2) { erro.textContent = 'As duas palavras-passe não são iguais.'; return; }
+    try {
+      await mudarPalavraPasse(p1);
+      irPara(zona, 'relatos');
+    } catch (e) { erro.textContent = mensagemErro(e); }
+  });
+}
+
+/* ---------- Relatos ---------- */
+
+const FILTROS = [['abertos', 'Por tratar e em curso'], ['resolvido', 'Resolvidos'], ['arquivado', 'Arquivados'], ['todos', 'Todos']];
+
+async function secaoRelatos(alvo) {
+  const filtro = { abertos: '&estado=in.(por_tratar,em_curso)', resolvido: '&estado=eq.resolvido', arquivado: '&estado=eq.arquivado', todos: '' }[filtroRelatos];
+  alvo.innerHTML = `
+    <div class="mf-camadas" role="group" aria-label="Mostrar">${FILTROS.map(([id, nome]) => `<button type="button" class="mf-cam" data-filtro="${id}" aria-pressed="${id === filtroRelatos}">${nome}</button>`).join('')}</div>
+    <div data-lista><p class="nota">A carregar…</p></div>`;
+  alvo.querySelectorAll('[data-filtro]').forEach((b) => b.addEventListener('click', () => { filtroRelatos = b.dataset.filtro; secaoRelatos(alvo); }));
+  const lista = alvo.querySelector('[data-lista]');
+  let relatos;
+  try {
+    relatos = await api(`/rest/v1/relatos?select=*&order=criado_em.desc&limit=200${filtro}`);
+  } catch (e) { lista.innerHTML = `<p class="rel-erro-msg">${esc(mensagemErro(e))}</p>`; return; }
+  if (!relatos.length) { lista.innerHTML = '<p class="nota">Não há relatos aqui.</p>'; return; }
+  lista.innerHTML = `<ul class="adm-lista">${relatos.map(cartaoRelato).join('')}</ul>`;
+  lista.querySelectorAll('[data-relato]').forEach((el) => ligarRelato(el, relatos.find((r) => r.id === el.dataset.relato), () => secaoRelatos(alvo)));
+}
+
+function cartaoRelato(r) {
+  const mapa = Number.isFinite(r.lat) ? `https://www.google.com/maps/search/?api=1&query=${r.lat.toFixed(6)},${r.lon.toFixed(6)}` : '';
+  const tel = r.contacto && /^[+\d\s]{9,}$/.test(r.contacto.trim()) ? `<a href="tel:${paraTel(r.contacto)}">${esc(r.contacto)}</a>` : esc(r.contacto || '');
+  return `
+    <li class="adm-c" data-relato="${esc(r.id)}">
+      <p class="adm-c-cab"><b>${esc(nomeCategoria(r.categoria))}</b><span class="rel-e rel-${esc(r.estado)}">${esc(ESTADOS[r.estado] || r.estado)}</span></p>
+      <p class="adm-c-m">${quando(Date.parse(r.criado_em))}${r.local_texto ? ` · ${esc(r.local_texto)}` : ''}</p>
+      <p class="adm-c-d">${esc(r.descricao)}</p>
+      ${r.nome || r.contacto ? `<p class="adm-c-m">${icon('pessoas')} ${esc(r.nome || 'Sem nome')}${r.contacto ? ` · ${tel}` : ''}</p>` : ''}
+      <p class="adm-c-l">
+        ${mapa ? `<a href="${mapa}" target="_blank" rel="noopener">${icon('pin')} Ver no mapa (${r.lat.toFixed(5)}, ${r.lon.toFixed(5)})</a>` : ''}
+        ${r.foto ? `<button type="button" class="av-repor" data-ver-foto>${icon('external')} Ver a fotografia</button>` : ''}
+      </p>
+      <div class="adm-foto" data-foto hidden></div>
+      <div class="adm-editar">
+        <label class="fld"><span class="fld-r">Estado</span>
+          <select data-estado>${Object.entries(ESTADOS).map(([id, nome]) => `<option value="${id}"${id === r.estado ? ' selected' : ''}>${nome}</option>`).join('')}</select>
+        </label>
+        <label class="fld"><span class="fld-r">Nota interna</span><span class="fld-a">Só os administradores a veem.</span><textarea rows="2" maxlength="2000" data-nota>${esc(r.nota || '')}</textarea></label>
+        <p class="adm-acoes"><button type="button" class="av-b av-b1 adm-b" data-guardar>${icon('check')}<span>Guardar</span></button><button type="button" class="adm-apagar" data-apagar>${icon('lixo')} Apagar</button></p>
+        <p class="mapa-msg" aria-live="polite" data-msg></p>
+      </div>
+    </li>`;
+}
+
+function ligarRelato(el, r, recarregar) {
+  const msg = el.querySelector('[data-msg]');
+  el.querySelector('[data-ver-foto]')?.addEventListener('click', async (ev) => {
+    const caixa = el.querySelector('[data-foto]');
+    try {
+      const url = await enderecoFoto(r.foto, await tokenValido());
+      caixa.innerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Fotografia do relato"></a>`;
+      caixa.hidden = false;
+      ev.currentTarget.hidden = true;
+    } catch (e) { msg.textContent = `Não foi possível abrir a fotografia: ${mensagemErro(e)}`; }
+  });
+  el.querySelector('[data-guardar]').addEventListener('click', async () => {
+    try {
+      await api(`/rest/v1/relatos?id=eq.${r.id}`, { metodo: 'PATCH', corpo: { estado: el.querySelector('[data-estado]').value, nota: el.querySelector('[data-nota]').value.trim() || null }, cabecalhos: { Prefer: 'return=minimal' } });
+      msg.textContent = 'Guardado.';
+    } catch (e) { msg.textContent = mensagemErro(e); }
+  });
+  el.querySelector('[data-apagar]').addEventListener('click', async () => {
+    if (!window.confirm('Apagar este relato e a fotografia? Não se pode desfazer.')) return;
+    try {
+      if (r.foto) await api(`/storage/v1/object/fotos/${r.foto}`, { metodo: 'DELETE' }).catch(() => {});
+      await api(`/rest/v1/relatos?id=eq.${r.id}`, { metodo: 'DELETE', cabecalhos: { Prefer: 'return=minimal' } });
+      recarregar();
+    } catch (e) { msg.textContent = mensagemErro(e); }
+  });
+}
+
+/* ---------- Sugestões ---------- */
+
+async function secaoSugestoes(alvo) {
+  alvo.innerHTML = '<p class="nota">A carregar…</p>';
+  let sugestoes;
+  try {
+    sugestoes = await api('/rest/v1/sugestoes?select=*&order=criado_em.desc&limit=300');
+  } catch (e) { alvo.innerHTML = `<p class="rel-erro-msg">${esc(mensagemErro(e))}</p>`; return; }
+  const porDecidir = sugestoes.filter((s) => s.estado === 'em_analise');
+  const decididas = sugestoes.filter((s) => s.estado !== 'em_analise');
+  const cartao = (s) => `
+    <li class="adm-c" data-sug="${esc(s.id)}">
+      <p class="adm-c-cab"><span class="rel-e sug-${esc(s.estado)}">${ESTADOS_SUG[s.estado]}</span><span class="adm-c-m">${quando(Date.parse(s.criado_em))}</span></p>
+      <p class="adm-c-d">${esc(s.texto)}</p>
+      <label class="fld"><span class="fld-r">Resposta (opcional, pública)</span><textarea rows="2" maxlength="1000" data-resposta>${esc(s.resposta || '')}</textarea></label>
+      <p class="adm-acoes">
+        <button type="button" class="av-b av-b1 adm-b" data-decidir="aprovada">${icon('check')}<span>Aprovar</span></button>
+        <button type="button" class="av-b av-b2 adm-b" data-decidir="nao_aprovada">${icon('close')}<span>Não aprovar</span></button>
+        <button type="button" class="adm-apagar" data-apagar>${icon('lixo')} Apagar</button>
+      </p>
+      <p class="mapa-msg" aria-live="polite" data-msg></p>
+    </li>`;
+  alvo.innerHTML = `
+    <section aria-labelledby="adm-sug-1"><h2 class="sh" id="adm-sug-1">Por decidir (${porDecidir.length})</h2>
+      ${porDecidir.length ? `<ul class="adm-lista">${porDecidir.map(cartao).join('')}</ul>` : '<p class="nota">Não há sugestões por decidir.</p>'}</section>
+    <section class="guia-sec" aria-labelledby="adm-sug-2"><h2 class="sh" id="adm-sug-2">Decididas (${decididas.length})</h2>
+      <p class="nota">Estas aparecem na página das sugestões, sem o nome de quem as fez.</p>
+      ${decididas.length ? `<ul class="adm-lista">${decididas.map(cartao).join('')}</ul>` : ''}</section>`;
+  alvo.querySelectorAll('[data-sug]').forEach((el) => {
+    const id = el.dataset.sug;
+    const msg = el.querySelector('[data-msg]');
+    el.querySelectorAll('[data-decidir]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        await api(`/rest/v1/sugestoes?id=eq.${id}`, { metodo: 'PATCH', corpo: { estado: b.dataset.decidir, resposta: el.querySelector('[data-resposta]').value.trim() || null, decidido_em: new Date().toISOString() }, cabecalhos: { Prefer: 'return=minimal' } });
+        secaoSugestoes(alvo);
+      } catch (e) { msg.textContent = mensagemErro(e); }
+    }));
+    el.querySelector('[data-apagar]').addEventListener('click', async () => {
+      if (!window.confirm('Apagar esta sugestão? Não se pode desfazer.')) return;
+      try {
+        await api(`/rest/v1/sugestoes?id=eq.${id}`, { metodo: 'DELETE', cabecalhos: { Prefer: 'return=minimal' } });
+        secaoSugestoes(alvo);
+      } catch (e) { msg.textContent = mensagemErro(e); }
+    });
+  });
+}
+
+/* ---------- Estradas cortadas ---------- */
+
+const fmtLocal = (iso) => (iso ? quando(Date.parse(iso)) : '');
+
+async function secaoCortes(alvo) {
+  carregarMapa();
+  alvo.innerHTML = `
+    <section aria-labelledby="adm-c-novo">
+      <h2 class="sh" id="adm-c-novo">Indicar uma estrada cortada</h2>
+      <p class="nota">Aparece a todos no Mapa da freguesia. Toque no mapa para marcar o sítio; toque mais vezes para marcar o troço cortado.</p>
+      <form class="adm-form" data-corte novalidate>
+        <label class="fld"><span class="fld-r">Título</span><input type="text" maxlength="140" required placeholder="Por exemplo: Rua do Carmo cortada" data-titulo></label>
+        <label class="fld"><span class="fld-r">Descrição (opcional)</span><textarea rows="2" maxlength="1000" placeholder="Porquê e por onde ir em alternativa." data-desc></textarea></label>
+        <label class="fld"><span class="fld-r">Até quando (opcional)</span><span class="fld-a">Vazio: até a dar como terminada.</span><input type="datetime-local" data-fim></label>
+        <div class="mapa mapa-rel" data-mapa>
+          <div class="mapa-mosaicos" data-mosaicos></div>
+          <div class="mapa-marcas" data-marcas></div>
+          <div class="mapa-ctl">
+            <button type="button" data-zoom="1" aria-label="Aproximar">${icon('mais')}</button>
+            <button type="button" data-zoom="-1" aria-label="Afastar">${icon('menos')}</button>
+          </div>
+          <a class="mapa-atr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        </div>
+        <p class="mapa-msg" aria-live="polite" data-pontos-txt>Ainda sem sítio marcado.</p>
+        <button type="button" class="av-repor" data-limpar>Apagar os pontos marcados</button>
+        <p class="rel-erro-msg" role="alert" data-erro></p>
+        <button type="submit" class="av-b av-b1">${icon('alert')}<span>Publicar a estrada cortada</span></button>
+      </form>
+    </section>
+    <section class="guia-sec" aria-labelledby="adm-c-lista"><h2 class="sh" id="adm-c-lista">Estradas indicadas</h2><div data-lista><p class="nota">A carregar…</p></div></section>`;
+
+  const form = alvo.querySelector('[data-corte]');
+  const txt = alvo.querySelector('[data-pontos-txt]');
+  let pontos = [];
+  const mapa = criarMapa(alvo.querySelector('[data-mapa]'), {
+    aoTocar: (p) => { pontos.push([Number(p.lon.toFixed(6)), Number(p.lat.toFixed(6))]); desenhar(); },
+  });
+  const desenhar = () => {
+    mapa.pinos(pontos.map(([lon, lat], i) => ({ lat, lon, classe: 'pino-corte', html: `<span>${i + 1}</span>` })));
+    txt.textContent = pontos.length
+      ? `${pontos.length === 1 ? '1 ponto marcado' : `${pontos.length} pontos marcados`}: ${ondeFica({ lat: pontos[0][1], lon: pontos[0][0] })}.`
+      : 'Ainda sem sítio marcado.';
+  };
+  alvo.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => mapa.zoom(Number(b.dataset.zoom))));
+  alvo.querySelector('[data-limpar]').addEventListener('click', () => { pontos = []; desenhar(); });
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const erro = alvo.querySelector('[data-erro]');
+    const titulo = alvo.querySelector('[data-titulo]').value.trim();
+    const fim = alvo.querySelector('[data-fim]').value;
+    if (titulo.length < 3) { erro.textContent = 'Escreva um título.'; return; }
+    if (!pontos.length) { erro.textContent = 'Marque o sítio no mapa.'; return; }
+    try {
+      await api('/rest/v1/cortes', { metodo: 'POST', corpo: { titulo, descricao: alvo.querySelector('[data-desc]').value.trim() || null, pontos, fim: fim ? new Date(fim).toISOString() : null }, cabecalhos: { Prefer: 'return=minimal' } });
+      secaoCortes(alvo);
+    } catch (e) { erro.textContent = mensagemErro(e); }
+  });
+
+  const lista = alvo.querySelector('[data-lista]');
+  let cortes;
+  try {
+    cortes = await api('/rest/v1/cortes?select=*&order=criado_em.desc&limit=100');
+  } catch (e) { lista.innerHTML = `<p class="rel-erro-msg">${esc(mensagemErro(e))}</p>`; return; }
+  if (!cortes.length) { lista.innerHTML = '<p class="nota">Ainda não há estradas indicadas.</p>'; return; }
+  const ativo = (c) => c.ativo && (!c.fim || Date.parse(c.fim) > Date.now());
+  lista.innerHTML = `<ul class="adm-lista">${cortes.map((c) => `
+    <li class="adm-c" data-c="${esc(c.id)}">
+      <p class="adm-c-cab"><b>${esc(c.titulo)}</b><span class="rel-e ${ativo(c) ? 'rel-em_curso' : 'rel-arquivado'}">${ativo(c) ? 'Ativa' : 'Terminada'}</span></p>
+      <p class="adm-c-m">Desde ${fmtLocal(c.inicio)}${c.fim ? ` · até ${fmtLocal(c.fim)}` : ''}</p>
+      ${c.descricao ? `<p class="adm-c-d">${esc(c.descricao)}</p>` : ''}
+      <p class="adm-acoes">
+        <button type="button" class="av-b av-b2 adm-b" data-alternar>${ativo(c) ? `${icon('check')}<span>Dar como terminada</span>` : `${icon('alert')}<span>Voltar a ativar</span>`}</button>
+        <button type="button" class="adm-apagar" data-apagar>${icon('lixo')} Apagar</button>
+      </p>
+      <p class="mapa-msg" aria-live="polite" data-msg></p>
+    </li>`).join('')}</ul>`;
+  lista.querySelectorAll('[data-c]').forEach((el) => {
+    const c = cortes.find((x) => x.id === el.dataset.c);
+    const msg = el.querySelector('[data-msg]');
+    el.querySelector('[data-alternar]').addEventListener('click', async () => {
+      try {
+        const corpo = ativo(c) ? { ativo: false } : { ativo: true, fim: c.fim && Date.parse(c.fim) <= Date.now() ? null : c.fim };
+        await api(`/rest/v1/cortes?id=eq.${c.id}`, { metodo: 'PATCH', corpo, cabecalhos: { Prefer: 'return=minimal' } });
+        secaoCortes(alvo);
+      } catch (e) { msg.textContent = mensagemErro(e); }
+    });
+    el.querySelector('[data-apagar]').addEventListener('click', async () => {
+      if (!window.confirm('Apagar esta estrada cortada? Não se pode desfazer.')) return;
+      try {
+        await api(`/rest/v1/cortes?id=eq.${c.id}`, { metodo: 'DELETE', cabecalhos: { Prefer: 'return=minimal' } });
+        secaoCortes(alvo);
+      } catch (e) { msg.textContent = mensagemErro(e); }
+    });
+  });
+}

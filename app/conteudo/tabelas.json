@@ -43,44 +43,32 @@
     {
       "id": "vento",
       "titulo": "Vento",
-      "revisto": false,
+      "revisto": true,
       "colunas": ["Rajadas", "Nível", "O que pode acontecer", "Cuidados a ter"],
-      "fonte": "Rascunho para a Unidade Local de Proteção Civil rever. Os níveis de aviso seguem os critérios do IPMA para o vento.",
+      "fonte": "Os níveis de aviso são os do IPMA para as rajadas de vento. A freguesia de Caranguejeira segue a regra geral. Nas terras altas, os limites são outros: 90 a 110 km/h (amarelo), 111 a 130 km/h (laranja) e mais de 130 km/h (vermelho).",
       "linhas": [
         {
-          "valor": "Até 30 km/h",
-          "nivel": "Vento fraco a moderado",
-          "consequencias": "Sem efeitos relevantes.",
-          "cuidados": "Atenção normal."
-        },
-        {
-          "valor": "30 a 50 km/h",
-          "nivel": "Vento moderado a forte",
-          "consequencias": "Os ramos mais finos agitam-se e os objetos leves podem voar.",
-          "cuidados": "Prenda vasos, toldos e objetos soltos nas varandas e quintais."
-        },
-        {
-          "valor": "50 a 70 km/h",
-          "nivel": "Vento forte",
-          "consequencias": "Partem-se ramos e custa andar contra o vento. Carrinhas, reboques e motas sentem as rajadas.",
-          "cuidados": "Não estacione debaixo de árvores. Cuidado ao conduzir em zonas expostas. Adie trabalhos em telhados e escadas."
+          "valor": "Abaixo de 70 km/h",
+          "nivel": "Sem aviso (verde)",
+          "consequencias": "Sem situação de risco relevante. Com rajadas acima de 50 km/h, partem-se ramos e os objetos leves podem voar.",
+          "cuidados": "Prenda vasos, toldos e objetos soltos nas varandas e quintais. Com rajadas fortes, não estacione debaixo de árvores."
         },
         {
           "valor": "70 a 90 km/h",
           "nivel": "Rajadas fortes (aviso amarelo)",
-          "consequencias": "Queda de árvores e ramos, danos ligeiros em telhados e estruturas leves e cortes de energia pontuais.",
+          "consequencias": "Risco para algumas atividades que dependem do tempo. Queda de ramos e de árvores, danos ligeiros em telhados e estruturas leves e cortes de energia pontuais.",
           "cuidados": "Afaste-se de árvores, andaimes e estruturas instáveis. Prenda o que possa voar. Evite caminhos florestais."
         },
         {
-          "valor": "90 a 130 km/h",
+          "valor": "91 a 130 km/h",
           "nivel": "Rajadas muito fortes (aviso laranja)",
-          "consequencias": "Árvores arrancadas, telhados danificados, cabos elétricos caídos e estradas cortadas.",
+          "consequencias": "Risco moderado a elevado. Árvores arrancadas, telhados danificados, cabos elétricos caídos e estradas cortadas.",
           "cuidados": "Evite sair. Não se abrigue debaixo de árvores. Afaste-se de cabos caídos e ligue para a E-REDES (800 506 506)."
         },
         {
           "valor": "Mais de 130 km/h",
           "nivel": "Rajadas extremas (aviso vermelho)",
-          "consequencias": "Danos graves em edifícios e queda generalizada de árvores e postes. Risco elevado para as pessoas.",
+          "consequencias": "Risco extremo. Danos graves em edifícios e queda generalizada de árvores e postes. Risco elevado para as pessoas.",
           "cuidados": "Fique em casa, longe das janelas. Siga as indicações da Proteção Civil."
         }
       ]
@@ -90,37 +78,37 @@
       "titulo": "Risco de incêndio rural",
       "revisto": false,
       "colunas": ["Risco do IPMA", "Nível", "O que pode acontecer", "Cuidados a ter"],
-      "fonte": "Rascunho para a Unidade Local de Proteção Civil rever. Os níveis são os do risco de incêndio rural calculado pelo IPMA para cada concelho.",
+      "fonte": "Rascunho para a Unidade Local de Proteção Civil rever. Os níveis são os do perigo de incêndio rural calculado pelo IPMA para cada concelho. As regras seguem a lei (Decreto-Lei n.º 82/2021) e os avisos da Proteção Civil. Quando o Governo declara a situação de alerta, valem as regras dessa declaração, que podem ser mais apertadas.",
       "linhas": [
         {
           "valor": "1 de 5",
           "nivel": "Reduzido",
           "consequencias": "Um fogo começa com dificuldade e espalha-se devagar.",
-          "cuidados": "Cuidados normais. Uma queima só com registo e com água por perto."
+          "cuidados": "Queimas de amontoados e queimadas só depois de as registar na plataforma do ICNF (com comunicação prévia ou autorização). Nunca deixe o fogo sem vigilância e tenha água por perto."
         },
         {
           "valor": "2 de 5",
           "nivel": "Moderado",
           "consequencias": "Um fogo pode começar com facilidade em erva e mato secos.",
-          "cuidados": "Não deixe queimas ou fogueiras sem vigilância e tenha água por perto."
+          "cuidados": "As mesmas regras do nível reduzido. Nunca deixe queimas ou fogueiras sem vigilância e tenha água por perto."
         },
         {
           "valor": "3 de 5",
           "nivel": "Elevado",
           "consequencias": "Os fogos começam facilmente e espalham-se depressa.",
-          "cuidados": "Adie as queimas. Evite usar no mato máquinas que façam faíscas."
+          "cuidados": "As mesmas regras, com cuidado redobrado. Adie as queimas se puder e tenha muito cuidado com máquinas que façam faíscas no mato."
         },
         {
           "valor": "4 de 5",
           "nivel": "Muito elevado",
           "consequencias": "Os fogos são difíceis de controlar.",
-          "cuidados": "Queimas e queimadas não são permitidas. Não use fogo em espaços rurais e esteja atento a fumo."
+          "cuidados": "Proibido fazer queimadas e fogueiras. Queimas de amontoados só com autorização. Proibido usar motorroçadoras de lâminas ou discos, corta-matos e destroçadores. Máquinas agrícolas e florestais só do pôr do sol às 11h00, com cuidados de segurança."
         },
         {
           "valor": "5 de 5",
           "nivel": "Máximo",
           "consequencias": "Qualquer fogo pode ficar fora de controlo em poucos minutos.",
-          "cuidados": "Queimas e queimadas não são permitidas. Evite tudo o que possa fazer faíscas no mato. Se vir fumo, ligue 112."
+          "cuidados": "Todas as proibições do nível muito elevado. Pode haver também restrições ao acesso e à circulação nas zonas florestais. Se vir fumo, ligue 112."
         }
       ]
     }

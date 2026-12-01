@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { ler, guardar } from './store.js';
 import { ondeFica } from './localizacao.js';
 import { carregarMapa } from './mapabase.js';
+import { pedirLocalizacao } from './autorizacoes.js';
 
 const CHAVE = 'sepna-rascunho';
 
@@ -52,7 +53,12 @@ export function montarSepna(raiz) {
   caixa.value = ler(CHAVE, '') || '';
   caixa.addEventListener('input', () => guardar(CHAVE, caixa.value));
 
-  zona.querySelector('[data-sepna-local]').addEventListener('click', () => {
+  zona.querySelector('[data-sepna-local]').addEventListener('click', () => pedirLocalizacao('sepna', {
+    sim: juntarLocal,
+    nao: () => { msg.textContent = 'Pode escrever o sítio no texto.'; },
+  }));
+
+  function juntarLocal() {
     if (!('geolocation' in navigator)) { msg.textContent = 'Este telemóvel não consegue dar a posição.'; return; }
     msg.textContent = 'A procurar a sua posição…';
     navigator.geolocation.getCurrentPosition((p) => {
@@ -66,7 +72,7 @@ export function montarSepna(raiz) {
         ? 'A localização está desligada para esta app. Pode escrever o sítio no texto.'
         : 'Não foi possível saber a posição. Pode escrever o sítio no texto.';
     }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 });
-  });
+  }
 
   // O formulário abre-se pela própria ligação (não é bloqueado); o texto copia-se ao mesmo tempo.
   zona.querySelector('[data-sepna-abrir]').addEventListener('click', () => {

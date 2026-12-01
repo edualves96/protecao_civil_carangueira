@@ -23,8 +23,12 @@ import { corpoSimulacro, montarSimulacro } from './simulacro.js';
 import { corpoQuiz, montarQuiz } from './quiz.js';
 import { corpoAvisar, montarAvisar, corpoAqui, montarAqui } from './localizacao.js';
 import { corpoSepna, montarSepna } from './sepna.js';
+import { corpoReportar, montarReportar } from './relatos.js';
+import { corpoSugestoes, montarSugestoes } from './sugestoes.js';
+import { corpoAdmin, montarAdmin } from './admin.js';
 import { corpoMapaFreguesia, montarMapaFreguesia } from './mapafreguesia.js';
 import { blocoRisco, corpoTabelas, riscoDeHoje, aRever } from './tabelas.js';
+import { privacidadeAceite, voltarDepoisDeAceitar } from './autorizacoes.js';
 import { atualizarMeteo, meteoValido } from './meteo.js';
 
 const AZUL = '#0B57A4';
@@ -996,6 +1000,27 @@ function sismosEcra() {
   };
 }
 
+function privacidade() {
+  const t = conteudo.textos?.privacidade || {};
+  return {
+    title: 'Os seus dados',
+    theme: AZUL,
+    html: pagina({
+      titulo: 'Os seus dados',
+      editar: 'textos',
+      corpo: `
+        <div class="prose">
+          ${paragrafos(t.intro)}
+          ${(t.secoes || []).filter((x) => x && (x.titulo || x.texto)).map((x) => `
+            ${x.titulo ? `<h2>${esc(x.titulo)}</h2>` : ''}
+            ${paragrafos(x.texto)}`).join('')}
+          ${privacidadeAceite() ? '' : '<button class="btn btn-primary" type="button" data-aceitar-privacidade>Aceitar e continuar</button>'}
+        </div>`,
+    }),
+    montar: (raiz) => raiz.querySelector('[data-aceitar-privacidade]')?.addEventListener('click', voltarDepoisDeAceitar),
+  };
+}
+
 function sobre() {
   const t = conteudo.textos?.sobre || {};
   return {
@@ -1017,7 +1042,7 @@ function sobre() {
           </div>
           ${corpoCopia()}
           ${novidadesHtml()}
-          <p class="meta">Versão ${VERSAO} · em desenvolvimento</p>
+          <p class="meta">Versão ${VERSAO} · <a href="#/privacidade">Como são usados os seus dados</a> · <a href="#/admin">Administração</a></p>
         </div>`,
     }),
     montar: montarCopia,
@@ -1066,6 +1091,16 @@ export function resolver(nome, sub) {
       montar: montarEncontro,
     };
   }
+  if (nome === 'reportar') {
+    return { title: 'Reportar uma situação', theme: AZUL, html: pagina({ titulo: 'Reportar uma situação', corpo: corpoReportar() }), montar: montarReportar };
+  }
+  if (nome === 'sugestoes') {
+    return { title: 'Sugestões', theme: AZUL, html: pagina({ titulo: 'Sugestões', corpo: corpoSugestoes() }), montar: montarSugestoes };
+  }
+  if (nome === 'admin') {
+    return { title: 'Administração', theme: AZUL, html: pagina({ titulo: 'Administração', corpo: corpoAdmin(), largo: true }), montar: (raiz) => montarAdmin(raiz, sub) };
+  }
+  if (nome === 'privacidade') return privacidade();
   if (nome === 'mapa') {
     return {
       title: 'Mapa da freguesia',

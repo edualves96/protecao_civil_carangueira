@@ -10,16 +10,33 @@ import { criarMapa } from './mapa.js';
 import { lerEncontro } from './plano.js';
 import { fogosGuardados, atualizarFogos, tituloFogo, fogoAtivo, kmFogo, porqueAntigo, SITE_FOGOS } from './fogos.js';
 import { meteoValido, meteoGuardado } from './meteo.js';
-import { horaPortugal, hora, dia } from './ipma.js';
+import { horaPortugal, hora, dia, quando } from './ipma.js';
 import { nivel } from './tabelas.js';
+import { pedir, servidorConfigurado } from './servidor.js';
+
+// Estradas cortadas indicadas pela Unidade Local (área de administração). A última lista
+// fica guardada para se ver sem rede.
+const cortesGuardados = () => (ler('cortes', null)?.lista || [])
+  .filter((c) => Array.isArray(c.pontos) && c.pontos.length && (!c.fim || Date.parse(c.fim) > Date.now()));
+function atualizarCortes() {
+  if (!servidorConfigurado()) return Promise.resolve(false);
+  return pedir('/rest/v1/cortes?select=id,titulo,descricao,pontos,inicio,fim&order=inicio.desc&limit=100')
+    .then((lista) => {
+      const antes = JSON.stringify(ler('cortes', null)?.lista || []);
+      guardar('cortes', { obtido: Date.now(), lista });
+      return antes !== JSON.stringify(lista);
+    })
+    .catch(() => false);
+}
 
 const CAMADAS = [
   { id: 'fogos', nome: 'Incêndios', icone: 'fire' },
   { id: 'encontro', nome: 'Pontos de encontro', icone: 'pin' },
   { id: 'refs', nome: 'Locais de referência', icone: 'home' },
+  { id: 'cortes', nome: 'Estradas cortadas', icone: 'alert' },
 ];
 // As camadas escolhidas ficam lembradas neste telemóvel.
-const lerCamadas = () => ({ fogos: true, encontro: true, refs: true, ...(ler('mapa-camadas', null) || {}) });
+const lerCamadas = () => ({ fogos: true, encontro: true, refs: true, cortes: true, ...(ler('mapa-camadas', null) || {}) });
 const guardarCamadas = (v) => guardar('mapa-camadas', v);
 
 const comoChegar = (x) => `https://www.google.com/maps/dir/?api=1&destination=${x.lat.toFixed(6)},${x.lon.toFixed(6)}`;
@@ -70,6 +87,7 @@ export function corpoMapaFreguesia() {
         <li><span class="mf-s mf-s-fogo">${icon('fire')}</span>Incêndio ou outra ocorrência (com a cor do estado no Fogos.pt)</li>
         <li><span class="mf-s mf-s-enc">1</span>O seu ponto de encontro</li>
         <li><span class="mf-s mf-s-ref">${icon('pin')}</span>Local de referência</li>
+        <li><span class="mf-s mf-s-corte">${icon('alert')}</span>Estrada cortada (indicada pela Unidade Local)</li>
         <li><span class="mf-s mf-s-aqui"></span>Onde está agora</li>
         <li><span class="mf-s mf-s-limite"></span>Limite da freguesia (mapa sem internet)</li>
       </ul>
@@ -109,6 +127,15 @@ export function montarMapaFreguesia(raiz) {
         });
       });
     }
+    if (camadas.cortes !== false) {
+      cortesGuardados().forEach((c) => {
+        const extremos = c.pontos.length > 1 ? [c.pontos[0], c.pontos[c.pontos.length - 1]] : [c.pontos[0]];
+        extremos.forEach(([lon, lat]) => lista.push({
+          lat, lon, classe: 'pino-corte', html: `<span>${icon('alert')}</span>`, rotulo: `Estrada cortada: ${c.titulo}`,
+          acao: () => mostrarInfo(`<p class="mf-t">${esc(c.titulo)}</p>${c.descricao ? `<p class="mf-d">${esc(c.descricao)}</p>` : ''}<p class="mf-d">Desde ${quando(Date.parse(c.inicio))}${c.fim ? ` · até ${quando(Date.parse(c.fim))}` : ''}</p>`),
+        }));
+      });
+    }
     if (camadas.fogos !== false) {
       (fogosGuardados()?.ocorrencias || []).forEach((o) => lista.push({
         lat: o.lat, lon: o.lon, classe: `pino-fogo${fogoAtivo(o) ? '' : ' fim'}`,
@@ -144,4 +171,5 @@ export function montarMapaFreguesia(raiz) {
 
   desenhar();
   mapa.ajustarFreguesia();
+  atualizarCortes().then((mudou) => { if (mudou) desenhar(); });
 }

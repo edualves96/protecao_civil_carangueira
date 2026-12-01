@@ -182,7 +182,7 @@ export function montarPrevisao(raiz) {
         chuva ? `${chuva.nome} (${mm(h.mm)} nesta hora)` : '',
         vento ? `${vento.nome} (${Math.round(h.rajada)} km/h)` : '',
       ].filter(Boolean);
-      const forte = [chuva && chuva.i >= 2 ? chuva : null, vento && vento.i >= 3 ? vento : null].filter(Boolean)[0];
+      const forte = [chuva && chuva.i >= 2 ? chuva : null, vento && vento.i >= 1 ? vento : null].filter(Boolean)[0];
       info.classList.toggle('forte', Boolean(forte));
       info.innerHTML = partes.join(' · ')
         + (forte?.cuidados ? `<span class="horas-cuidado">${esc(forte.cuidados)}</span>` : '')

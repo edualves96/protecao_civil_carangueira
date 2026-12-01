@@ -100,13 +100,33 @@
         },
         {
           "nome": "Proteção Civil Municipal de Leiria",
-          "num": "",
-          "desc": "Número direto por confirmar com a Câmara Municipal.",
-          "confirmado": false,
+          "num": "244 849 700",
+          "desc": "Central Municipal de Operações de Socorro. Serviço Municipal de Proteção Civil, no Largo da República, 2414-006 Leiria. Email: protecaocivil@cm-leiria.pt. Numa emergência, ligue 112.",
+          "confirmado": true,
+          "sos": false,
+          "fonte": "cm-leiria.pt",
+          "fonteUrl": "https://www.cm-leiria.pt/cmleiria/uploads/writer_file/document/6529/20211028_comunicado_precipitacao.pdf",
+          "consultado": "01/12/2026"
+        },
+        {
+          "nome": "Proteção Civil Municipal de Leiria: número verde",
+          "num": "800 202 791",
+          "desc": "Chamada grátis.",
+          "confirmado": true,
           "sos": false,
           "fonte": "",
           "fonteUrl": "",
-          "consultado": ""
+          "consultado": "01/12/2026"
+        },
+        {
+          "nome": "Câmara Municipal de Leiria",
+          "num": "244 839 500",
+          "desc": "Atendimento geral da Câmara.",
+          "confirmado": true,
+          "sos": false,
+          "fonte": "",
+          "fonteUrl": "",
+          "consultado": "01/12/2026"
         },
         {
           "nome": "SMAS de Leiria: avarias e roturas de água",
@@ -149,6 +169,11 @@
         "nome": "SOS Ambiente e Território (GNR)",
         "desc": "O que é, quando contactar e como enviar uma denúncia ao SEPNA.",
         "url": "#/sepna"
+      },
+      {
+        "nome": "Avisos da Proteção Civil de Leiria no WhatsApp",
+        "desc": "Receba os avisos e alertas da Proteção Civil Municipal. Abre o WhatsApp com a mensagem pronta para o 964 045 881: escreva o seu nome no fim e envie.",
+        "url": "https://wa.me/351964045881?text=SUBSCREVO%20Leiria%20Prote%C3%A7%C3%A3o%20Civil%20"
       },
       {
         "nome": "Reerguer Leiria",

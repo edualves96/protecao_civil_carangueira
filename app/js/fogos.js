@@ -142,6 +142,24 @@ export function estadoFogos(agora = Date.now()) {
   return { ...base, id: 'verde', linha: 'Sem incêndios ativos no distrito de Leiria' };
 }
 
+// O que quer dizer o estado de cada ocorrência (os estados usados pela Proteção Civil).
+const ESTADOS = [
+  ['Despacho de 1.º alerta', 'A ocorrência foi registada e os meios de socorro vão a caminho.'],
+  ['Chegada ao TO', 'Os primeiros meios chegaram ao Teatro de Operações, o local do incêndio.'],
+  ['Em curso', 'Incêndio ativo, ainda sem controlo, a ser combatido.'],
+  ['Em resolução', 'O incêndio já não ameaça espalhar-se para além da área atingida.'],
+  ['Conclusão', 'Incêndio extinto, com pequenos focos de combustão dentro da área atingida.'],
+  ['Vigilância', 'Ficam meios no local para evitar que reacenda.'],
+  ['Encerrada', 'Os meios regressaram às suas bases.'],
+];
+
+const legendaEstados = () => `
+  <details class="tab" id="tab-estados">
+    <summary class="tab-s">O que quer dizer cada estado${icon('chev', 'i chev')}</summary>
+    <ul class="tab-ls">${ESTADOS.map(([nome, sig]) => `
+      <li class="tab-l"><p class="tab-v"><b>${nome}</b></p><p class="tab-c">${sig}</p></li>`).join('')}</ul>
+  </details>`;
+
 function linha(o, agora) {
   return `
     <li class="fogo" id="fogo-${esc(o.id)}">
@@ -198,6 +216,7 @@ export function corpoFogos() {
         <a class="mapa-atr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
       </div>` : ''}
       ${corpo}
+      ${legendaEstados()}
       <a class="next" href="#/mapa">Ver no mapa da freguesia${icon('arrow')}</a>
       <a class="next" href="#/agir/incendio-rural">O que fazer num incêndio rural${icon('arrow')}</a>
       <p class="meta">Fonte: <a href="${SITE_FOGOS}" target="_blank" rel="noopener">Fogos.pt</a>, com dados da Autoridade Nacional de Emergência e Proteção Civil. Os dados podem ter alguns minutos de atraso e não substituem as indicações das autoridades. Se vir fumo ou fogo, ligue 112.</p>

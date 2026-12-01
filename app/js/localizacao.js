@@ -10,6 +10,7 @@ import { quando, hora } from './ipma.js';
 import { lerPlano, lerEncontro } from './plano.js';
 import { criarMapa } from './mapa.js';
 import { carregarMapa, mapaCarregado } from './mapabase.js';
+import { pedirLocalizacao, localizacaoAutorizada } from './autorizacoes.js';
 
 const CENTRO = { lat: 39.7438, lon: -8.7084 }; // Caranguejeira
 const SITE = 'https://upcc.pt/';
@@ -210,7 +211,11 @@ export function montarAvisar(raiz) {
   zona.addEventListener('change', atualizar);
   // Cada toque em "Onde estou agora" pede a posição: a primeira vez (a opção já vem escolhida,
   // por isso não há "change") e depois para a atualizar, por exemplo depois de andar.
-  zona.querySelector('input[value="gps"]').addEventListener('click', pedirPosicao);
+  // Da primeira vez, a app explica para que é a localização antes de a pedir.
+  zona.querySelector('input[value="gps"]').addEventListener('click', () => pedirLocalizacao('avisar', {
+    sim: pedirPosicao,
+    nao: () => { gpsTxt.textContent = 'Sem a localização, escolha outra opção em baixo.'; },
+  }));
 
   caixa.addEventListener('input', () => { mudou = caixa.value !== texto(); repor.hidden = !mudou; });
   repor.addEventListener('click', () => { mudou = false; repor.hidden = true; atualizar(); caixa.focus(); });
@@ -242,7 +247,7 @@ export function montarAvisar(raiz) {
   atualizar();
   // Se a app já tem licença para a localização, procura logo; senão, espera pelo toque.
   navigator.permissions?.query({ name: 'geolocation' })
-    .then((r) => { if (r.state === 'granted' && escolha('av-onde') === 'gps' && !gps) pedirPosicao(); })
+    .then((r) => { if (r.state === 'granted' && localizacaoAutorizada() && escolha('av-onde') === 'gps' && !gps) pedirPosicao(); })
     .catch(() => {});
 }
 

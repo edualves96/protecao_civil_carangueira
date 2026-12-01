@@ -6,6 +6,13 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8000", "--directory", "app"],
       "port": 8000
+    },
+    {
+      "name": "protecao-civil-app-8002",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8002", "--directory", "app"],
+      "port": 8002,
+      "autoPort": false
     }
   ]
 }

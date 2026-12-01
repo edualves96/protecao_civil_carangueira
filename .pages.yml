@@ -724,6 +724,65 @@ content:
         label: "Primeiros socorros: fratura ou entorse"
         component: guia
 
+  - name: tabelas
+    label: Tabelas (chuva, vento, risco de incêndio)
+    description: Aparecem em Avisos do tempo, em "O que esperar e o que fazer".
+    type: file
+    path: app/conteudo/tabelas.json
+    format: json
+    fields:
+      - name: intro
+        label: Texto de abertura
+        type: text
+      - name: tabelas
+        label: Tabelas
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{titulo}"
+        fields:
+          - name: id
+            label: Identificador
+            description: Não mudar (chuva, vento ou incendio). A app usa-o para ligar a tabela à previsão.
+            type: string
+            required: true
+          - name: titulo
+            label: Título
+            type: string
+            required: true
+          - name: revisto
+            label: Revisto pela Unidade Local
+            description: A tabela só aparece na app depois de marcada. Antes disso, vê-se em upcc.pt/?rever#/avisos
+            type: boolean
+          - name: fonte
+            label: Fonte ou nota
+            description: Aparece em letra pequena no fim da tabela.
+            type: text
+          - name: linhas
+            label: Níveis
+            description: Do mais fraco para o mais forte. Não acrescente nem tire níveis, porque a app liga cada um aos valores da previsão e ao risco de incêndio do IPMA.
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{nivel}"
+            fields:
+              - name: valor
+                label: Valores
+                description: Por exemplo "70 a 90 km/h" ou "4 de 5".
+                type: string
+              - name: nivel
+                label: Nível
+                type: string
+                required: true
+              - name: consequencias
+                label: O que pode acontecer
+                type: text
+              - name: cuidados
+                label: Cuidados a ter
+                type: text
+
   - name: textos
     label: Outros textos
     type: file
@@ -801,3 +860,42 @@ content:
             pattern:
               regex: "^(https?://\\S+)?$"
               message: Um endereço começado por https://
+      - name: privacidade
+        label: Privacidade
+        description: A página "Como são usados os seus dados" (upcc.pt/#/privacidade).
+        type: object
+        fields:
+          - name: aviso
+            label: Aviso na primeira vez que a app abre
+            description: Aparece por cima da app até a pessoa tocar em "Aceitar e continuar".
+            type: object
+            fields:
+              - name: titulo
+                label: Título
+                type: string
+              - name: texto
+                label: Frase de abertura
+                type: text
+              - name: pontos
+                label: Pontos
+                description: Uma frase curta por ponto. De preferência 3 pontos.
+                type: string
+                list: true
+          - name: intro
+            label: Texto de abertura
+            type: text
+          - name: secoes
+            label: Secções
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{titulo}"
+            fields:
+              - name: titulo
+                label: Título
+                type: string
+              - name: texto
+                label: Texto
+                description: Uma linha em branco separa parágrafos.
+                type: text

@@ -2,7 +2,7 @@
 // Estratégia: rede primeiro (para ter sempre a versão mais recente) e, sem rede, a cópia guardada.
 // Ao publicar uma nova versão, atualize VERSAO para renovar a cópia guardada.
 
-const VERSAO = '0.13.0';
+const VERSAO = '0.14.0';
 const CACHE = `pcc-${VERSAO}`;
 
 const FICHEIROS = [
@@ -34,6 +34,12 @@ const FICHEIROS = [
   'js/meteo.js',
   'js/mapabase.js',
   'js/mapafreguesia.js',
+  'js/config.js',
+  'js/servidor.js',
+  'js/relatos.js',
+  'js/sugestoes.js',
+  'js/admin.js',
+  'js/autorizacoes.js',
   'mapa/freguesia.json',
   'conteudo/kit.json',
   'conteudo/mochila.json',

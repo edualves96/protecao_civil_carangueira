@@ -119,7 +119,8 @@ missing or older than 6 hours, the app falls back to the IPMA forecast for Leiri
 
 ## Content waiting for the unit's review
 
-The wind and fire-risk tables (`app/conteudo/tabelas.json`) are drafts. Each table, and each first
+The fire-risk table (`app/conteudo/tabelas.json`) is a draft; the rain and wind tables are
+reviewed (the wind levels are IPMA's gust warning thresholds). Each table, and each first
 aid guide (`socorro-*` in `app/conteudo/guias.json`, already published), has a "revisto" box in
 Pages CMS; an unticked one stays hidden from residents. To preview drafts in the real app, add `?rever` to
 the address, for example <https://upcc.pt/?rever#/agir> or <https://upcc.pt/?rever#/avisos>. The hour-by-hour forecast behind the slider on each day comes from the
@@ -140,6 +141,32 @@ The message links to `https://upcc.pt/#/aqui/LAT_LON_MARGIN_MINUTE_STATE`, which
 in words, on a map and with directions. The location sits after the `#`, which browsers never send
 to the server. The place names come from the reference places in `app/conteudo/pontos.json` (editable
 in Pages CMS), so adding well-known local places there makes the messages more precise.
+
+## Server (Supabase)
+
+Reports, suggestions, road closures and the admin area use a Supabase project (database, admin
+login and photo storage). The app keeps working without it; those features just don't appear.
+The database rules are in `supabase/schema.sql`: anyone can send a report or a suggestion, only
+admins can read reports and photos, decided suggestions and active road closures are public.
+
+One-time setup, in the Supabase dashboard:
+
+1. **Region:** Project Settings → General shows it. An EU region is best for personal data.
+2. **Database:** SQL Editor → New query → paste all of `supabase/schema.sql` → Run. It can be run
+   again safely after changes.
+3. **No public sign-ups:** Authentication → Sign In / Providers → Email: keep Email on, and turn
+   off "Allow new users to sign up". Only invited people can then log in.
+4. **Addresses:** Authentication → URL Configuration: Site URL `https://upcc.pt`; Redirect URLs
+   `https://upcc.pt/**` and `http://localhost:8000/**`.
+5. **Admins:** Authentication → Users → Invite user, for each person. They get an email to set
+   their own password. Then, in the SQL Editor, for each one:
+   `insert into public.admins (user_id, nome) select id, 'Nome' from auth.users where email = '...';`
+6. **Keys:** Project Settings → API Keys: copy the Project URL and the **publishable** key (or the
+   legacy "anon public" key) into `app/js/config.js`. Never the **secret** / **service_role**
+   key: the app and this repository are public.
+
+Supabase's built-in email sender only sends a few emails per hour, which is enough for admin
+invites. For more (for example password resets for many admins), set up custom SMTP later.
 
 ## Parish map (offline)
 

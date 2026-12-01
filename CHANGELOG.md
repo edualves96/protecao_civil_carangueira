@@ -6,6 +6,54 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.14.0 (1 Dec 2026)
+Phase 3 of the plan: the server (Supabase) and the admin area.
+- **Database** in `supabase/schema.sql` (run once in the Supabase SQL Editor): reports, suggestions,
+  road closures, an admins table and a private "fotos" storage bucket, all behind Row Level
+  Security. Anyone can send a report or a suggestion; only admins read reports and photos;
+  decided suggestions and active closures are public; a sender sees only their own report's status
+  through a code kept on the phone (`estado_relato`). A trigger caps submissions at 20 a minute.
+- `app/js/config.js` holds the project URL and the publishable key (public by design);
+  `app/js/servidor.js` talks to Supabase with plain `fetch` (no library): database, storage and
+  admin sign-in with token refresh. Invite and password-reset links (`#access_token=…`) are read
+  before routing and lead to "choose your password".
+- **"Reportar uma situação"** (`#/reportar`, in the menu): 7 categories, a photo taken in the app
+  with date, time, coordinates and place name stamped on it (no other app needed), the place by
+  GPS or a tap on the map, a description and an optional name and contact. Without network it's
+  queued on the phone and sent when the network returns (also at start-up). "Os seus relatos"
+  shows each one's status. Links to the proper channels for 112, water leaks (SMAS), hornet nests
+  and environmental crimes (SEPNA).
+- **"Sugestões"** (`#/sugestoes`, in the menu): no name asked; decided ones are listed publicly
+  with the unit's optional reply; the sender sees their pending ones.
+- **Admin area** (`#/admin`, linked from Sobre a app; a menu item appears once signed in):
+  reports by status with photo, map link, status change, internal note and delete; suggestions
+  to approve or reject with a public reply; road closures marked on a map (a point or a stretch),
+  with an optional end time, which show on the Mapa da freguesia as a new layer.
+- **"Os seus dados"** (`#/privacidade`, editable in Pages CMS): what leaves the phone and who sees
+  it. Reports and photos are kept until an admin deletes them. Still to confirm with the unit: who
+  is responsible for the data.
+- **Privacy notice on first open** (`app/js/autorizacoes.js`): a short summary sheet (text in
+  `textos.json` → `privacidade.aviso`, editable in Pages CMS) that stays until "Aceitar e
+  continuar". It has a link to the full page, which then shows its own accept button and returns
+  to the screen the person came from, and a 112 link. Bump `VERSAO_AVISO` to ask everyone again.
+- **Camera and location prompts**: before the camera opens for the first time (report photo), and
+  before the location is used to be sent (Avisar a família, reports, SEPNA text), a sheet explains
+  why and asks. The answer is kept on the phone; the browser's own prompt follows when needed.
+  Location for the maps only (Onde estou) is unchanged, since it never leaves the phone.
+- **Contacts**: Proteção Civil Municipal de Leiria (direct line, green line, address, email) and
+  the Câmara Municipal's switchboard; in "Comunicar online", a WhatsApp link that opens a ready
+  "SUBSCREVO Leiria Proteção Civil" message for the municipality's alerts.
+- **Wind table** reviewed: IPMA's gust warning levels (yellow 70–90, orange 91–130, red above
+  130 km/h; the highlands thresholds are in the note). Four levels now; the hour slider's wind
+  levels follow them. **Fire-risk table** rewritten with the rules for each danger level
+  (DL 82/2021 and ANEPC notices: machinery only from sunset to 11:00 on very high and maximum
+  days); still a draft until the unit ticks "revisto".
+- **Pages CMS**: the tables file (`tabelas.json`) was missing from `.pages.yml`, so the "revisto"
+  boxes couldn't be ticked. Added.
+- **Fogos**: a collapsed legend explaining each occurrence status (Despacho, Chegada ao TO, Em
+  curso, Em resolução, Conclusão, Vigilância, Encerrada).
+- Menu height steps adjusted for 13 items.
+
 ## 0.13.0 (1 Dec 2026)
 Phase 2 of the plan: the parish map.
 - **Saved parish map** (`app/mapa/freguesia.json`, about 105 KB compressed): roads by class,
