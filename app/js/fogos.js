@@ -172,7 +172,8 @@ function linha(o, agora) {
     </li>`;
 }
 
-export function corpoFogos() {
+// `extra`: uma ligação a mostrar antes dos atalhos do fim (por exemplo "Receber um aviso no telemóvel").
+export function corpoFogos(extra = '') {
   const d = fogosGuardados();
   const agora = Date.now();
   const obtido = d?.obtido ? Date.parse(d.obtido) : null;
@@ -217,6 +218,7 @@ export function corpoFogos() {
       </div>` : ''}
       ${corpo}
       ${legendaEstados()}
+      ${extra}
       <a class="next" href="#/mapa">Ver no mapa da freguesia${icon('arrow')}</a>
       <a class="next" href="#/agir/incendio-rural">O que fazer num incêndio rural${icon('arrow')}</a>
       <p class="meta">Fonte: <a href="${SITE_FOGOS}" target="_blank" rel="noopener">Fogos.pt</a>, com dados da Autoridade Nacional de Emergência e Proteção Civil. Os dados podem ter alguns minutos de atraso e não substituem as indicações das autoridades. Se vir fumo ou fogo, ligue 112.</p>

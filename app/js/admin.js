@@ -16,7 +16,7 @@ import { criarMapa } from './mapa.js';
 import { ondeFica } from './localizacao.js';
 import { carregarMapa } from './mapabase.js';
 
-const SECOES = [['relatos', 'Relatos'], ['sugestoes', 'Sugestões'], ['cortes', 'Estradas cortadas']];
+const SECOES = [['relatos', 'Relatos'], ['sugestoes', 'Sugestões'], ['cortes', 'Estradas cortadas'], ['avisos', 'Avisos']];
 const ESTADOS_SUG = { em_analise: 'Em análise', aprovada: 'Aprovada', nao_aprovada: 'Não aprovada' };
 let filtroRelatos = 'abertos';
 
@@ -75,6 +75,7 @@ async function iniciar(zona, sub) {
   const alvo = zona.querySelector('[data-adm-secao]');
   if (secao === 'relatos') secaoRelatos(alvo);
   else if (secao === 'sugestoes') secaoSugestoes(alvo);
+  else if (secao === 'avisos') secaoAvisos(alvo);
   else secaoCortes(alvo);
 }
 
@@ -353,6 +354,66 @@ async function secaoCortes(alvo) {
         await api(`/rest/v1/cortes?id=eq.${c.id}`, { metodo: 'DELETE', cabecalhos: { Prefer: 'return=minimal' } });
         secaoCortes(alvo);
       } catch (e) { msg.textContent = mensagemErro(e); }
+    });
+  });
+}
+
+/* ---------- Avisos da Unidade Local (notificações) ---------- */
+
+async function secaoAvisos(alvo) {
+  alvo.innerHTML = `
+    <section aria-labelledby="adm-a-novo">
+      <h2 class="sh" id="adm-a-novo">Enviar um aviso</h2>
+      <p class="nota">Chega como notificação a todos os telemóveis com os "Avisos da Unidade Local" ligados, e fica 3 dias no início da app. Sai na próxima verificação, dentro de 10 minutos.</p>
+      <form class="adm-form" data-aviso novalidate>
+        <label class="fld"><span class="fld-r">Título</span><input type="text" maxlength="80" required placeholder="Por exemplo: Estrada cortada em Cardosos" data-titulo></label>
+        <label class="fld"><span class="fld-r">Mensagem</span><span class="fld-a">Curta e clara: o que se passa e o que fazer. Até 300 caracteres.</span><textarea rows="3" maxlength="300" required data-texto></textarea></label>
+        <p class="rel-erro-msg" role="alert" data-erro></p>
+        <button type="submit" class="av-b av-b1">${icon('mensagem')}<span>Enviar o aviso</span></button>
+      </form>
+    </section>
+    <section class="guia-sec" aria-labelledby="adm-a-lista"><h2 class="sh" id="adm-a-lista">Avisos enviados</h2><div data-lista><p class="nota">A carregar…</p></div></section>`;
+
+  alvo.querySelector('[data-aviso]').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const erro = alvo.querySelector('[data-erro]');
+    const titulo = alvo.querySelector('[data-titulo]').value.trim();
+    const texto = alvo.querySelector('[data-texto]').value.trim();
+    if (titulo.length < 3) { erro.textContent = 'Escreva um título.'; return; }
+    if (texto.length < 3) { erro.textContent = 'Escreva a mensagem.'; return; }
+    if (!window.confirm(`Enviar este aviso a todos os telemóveis com as notificações ligadas?\n\n${titulo}\n${texto}`)) return;
+    try {
+      await api('/rest/v1/avisos_unidade', { metodo: 'POST', corpo: { titulo, texto }, cabecalhos: { Prefer: 'return=minimal' } });
+      secaoAvisos(alvo);
+    } catch (e) {
+      erro.textContent = e.status === 404 ? 'Falta preparar o servidor: corra supabase/notificacoes.sql no Supabase.' : mensagemErro(e);
+    }
+  });
+
+  const lista = alvo.querySelector('[data-lista]');
+  let avisos;
+  try {
+    avisos = await api('/rest/v1/avisos_unidade?select=*&order=criado_em.desc&limit=30');
+  } catch (e) {
+    lista.innerHTML = `<p class="rel-erro-msg">${esc(e.status === 404 ? 'Falta preparar o servidor: corra supabase/notificacoes.sql no Supabase.' : mensagemErro(e))}</p>`;
+    return;
+  }
+  if (!avisos.length) { lista.innerHTML = '<p class="nota">Ainda não foi enviado nenhum aviso.</p>'; return; }
+  lista.innerHTML = `<ul class="adm-lista">${avisos.map((a) => `
+    <li class="adm-c" data-a="${esc(a.id)}">
+      <p class="adm-c-cab"><b>${esc(a.titulo)}</b><span class="rel-e ${a.enviado_em ? 'rel-resolvido' : 'rel-por_tratar'}">${a.enviado_em ? 'Enviado' : 'À espera'}</span></p>
+      <p class="adm-c-m">Escrito ${fmtLocal(a.criado_em)}${a.enviado_em ? ` · enviado ${fmtLocal(a.enviado_em)} a ${a.enviados ?? 0} ${a.enviados === 1 ? 'telemóvel' : 'telemóveis'}` : ' · sai dentro de 10 minutos'}</p>
+      <p class="adm-c-d">${esc(a.texto)}</p>
+      <p class="adm-acoes"><button type="button" class="adm-apagar" data-apagar>${icon('lixo')} ${a.enviado_em ? 'Apagar' : 'Cancelar e apagar'}</button></p>
+      <p class="mapa-msg" aria-live="polite" data-msg></p>
+    </li>`).join('')}</ul>`;
+  lista.querySelectorAll('[data-a]').forEach((el) => {
+    el.querySelector('[data-apagar]').addEventListener('click', async () => {
+      if (!window.confirm('Apagar este aviso? Deixa de aparecer na app. As notificações já enviadas não se podem retirar.')) return;
+      try {
+        await api(`/rest/v1/avisos_unidade?id=eq.${el.dataset.a}`, { metodo: 'DELETE', cabecalhos: { Prefer: 'return=minimal' } });
+        secaoAvisos(alvo);
+      } catch (e) { el.querySelector('[data-msg]').textContent = mensagemErro(e); }
     });
   });
 }

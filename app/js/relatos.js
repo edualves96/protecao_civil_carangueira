@@ -15,6 +15,7 @@ import { ondeFica } from './localizacao.js';
 import { carregarMapa } from './mapabase.js';
 import { quando } from './ipma.js';
 import { pedirCamara, camaraAutorizada, pedirLocalizacao, localizacaoAutorizada } from './autorizacoes.js';
+import { sincronizarNotificacoes, notificacoesLigadas } from './notificacoes.js';
 
 export const CATEGORIAS = [
   { id: 'arvore', nome: 'Árvore caída ou ramos perigosos', icone: 'wind' },
@@ -376,6 +377,10 @@ export function montarReportar(raiz) {
     ok.innerHTML = enviado
       ? `${icon('check')}<span><b>Relato enviado.</b> A Unidade Local vai vê-lo. Pode acompanhar o estado em baixo, em "Os seus relatos".</span>`
       : `${icon('info')}<span><b>Relato guardado no telemóvel.</b> Segue sozinho quando houver rede.</span>`;
+    // Com as notificações ligadas, o código deste relato segue para o servidor, para avisar
+    // quando o estado mudar. Senão, sugere ligá-las.
+    if (notificacoesLigadas()) sincronizarNotificacoes();
+    else ok.querySelector('span').insertAdjacentHTML('beforeend', ' <a href="#/notificacoes">Receber uma notificação quando o estado mudar</a>.');
     form.hidden = true;
     mostrarMeus();
     ok.scrollIntoView({ block: 'center' });

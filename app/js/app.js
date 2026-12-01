@@ -6,6 +6,7 @@ import { iniciarInstalacao, atualizar as atualizarInstalacao, instalar, dispensa
 import { lerLigacaoDoEmail, sessao } from './servidor.js';
 import { enviarFila } from './relatos.js';
 import { verificarPrivacidade } from './autorizacoes.js';
+import { sincronizarNotificacoes } from './notificacoes.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 const view = $('#view');
@@ -156,6 +157,10 @@ window.addEventListener('offline', atualizarRede);
 const origemSegura = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
 if ('serviceWorker' in navigator && origemSegura) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* a app funciona na mesma */ });
+  // Toque numa notificação com a app já aberta: o service worker pede para abrir o ecrã certo.
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.tipo === 'abrir' && /^#\//.test(e.data.rota || '')) location.hash = e.data.rota;
+  });
 }
 
 /* ---------- Arranque ---------- */
@@ -181,6 +186,7 @@ carregarConteudo()
     window.addEventListener('hashchange', mostrar);
     mostrar();
     enviarFila();
+    sincronizarNotificacoes();
   })
   .catch(() => {
     view.innerHTML = `

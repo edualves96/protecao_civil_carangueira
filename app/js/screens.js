@@ -29,6 +29,12 @@ import { corpoAdmin, montarAdmin } from './admin.js';
 import { corpoMapaFreguesia, montarMapaFreguesia } from './mapafreguesia.js';
 import { blocoRisco, corpoTabelas, riscoDeHoje, aRever } from './tabelas.js';
 import { privacidadeAceite, voltarDepoisDeAceitar } from './autorizacoes.js';
+import {
+  corpoNotificacoes, montarNotificacoes, notificacoesLigadas, blocoAvisosUnidade, atualizarAvisosUnidade,
+} from './notificacoes.js';
+
+// "Receber avisos no telemóvel": só aparece enquanto as notificações estão desligadas.
+const ligacaoNotificacoes = () => (notificacoesLigadas() ? '' : `<a class="next" href="#/notificacoes">Receber um aviso no telemóvel${icon('arrow')}</a>`);
 import { atualizarMeteo, meteoValido } from './meteo.js';
 
 const AZUL = '#0B57A4';
@@ -323,6 +329,7 @@ function inicio() {
             ${riscos.map((r, i) => linhaRisco(r, i === 0 && r.id === risco, hl)).join('')}
             <li><a class="row more" href="#/agir">Todos os riscos${icon('chev', 'i chev')}</a></li>
             <li><a class="row row-avisar" href="#/avisar">${icon('mensagem')}Avisar a família onde está${icon('chev', 'i chev')}</a></li>
+            ${notificacoesLigadas() ? '' : `<li><a class="row row-avisar" href="#/notificacoes">${icon('alert')}Receber avisos no telemóvel${icon('chev', 'i chev')}</a></li>`}
           </ul>
         </section>`;
 
@@ -353,6 +360,7 @@ function inicio() {
       <div class="edge" style="--edge:${e.theme}"></div>
 
       <div class="wrap">
+        ${blocoAvisosUnidade()}
         ${linhas}
         ${seccoes}
 
@@ -370,6 +378,7 @@ function inicio() {
       atualizarEcra(raiz, fonteRisco);
       atualizarTempo(raiz);
       atualizarFogos().then((mudou) => { if (mudou) window.dispatchEvent(new CustomEvent('pcc:dados')); });
+      atualizarAvisosUnidade().then((mudou) => { if (mudou) window.dispatchEvent(new CustomEvent('pcc:dados')); });
     },
     dinamico: true,
   };
@@ -850,6 +859,7 @@ function avisosEcra() {
         ${blocoRisco()}
         ${corpoPrevisao(agora)}
         ${corpoTabelas()}
+        ${ligacaoNotificacoes()}
         <p class="meta">Fonte: <a href="${SITE_AVISOS}" target="_blank" rel="noopener">IPMA – Instituto Português do Mar e da Atmosfera</a>. Os avisos são para todo o distrito de Leiria; a previsão é para a cidade de Leiria.</p>`,
     }),
     montar: montarAvisos,
@@ -1042,7 +1052,7 @@ function sobre() {
           </div>
           ${corpoCopia()}
           ${novidadesHtml()}
-          <p class="meta">Versão ${VERSAO} · <a href="#/privacidade">Como são usados os seus dados</a> · <a href="#/admin">Administração</a></p>
+          <p class="meta">Versão ${VERSAO} · <a href="#/notificacoes">Notificações</a> · <a href="#/privacidade">Como são usados os seus dados</a> · <a href="#/admin">Administração</a></p>
         </div>`,
     }),
     montar: montarCopia,
@@ -1101,6 +1111,9 @@ export function resolver(nome, sub) {
     return { title: 'Administração', theme: AZUL, html: pagina({ titulo: 'Administração', corpo: corpoAdmin(), largo: true }), montar: (raiz) => montarAdmin(raiz, sub) };
   }
   if (nome === 'privacidade') return privacidade();
+  if (nome === 'notificacoes') {
+    return { title: 'Notificações', theme: AZUL, html: pagina({ titulo: 'Notificações', corpo: corpoNotificacoes() }), montar: montarNotificacoes };
+  }
   if (nome === 'mapa') {
     return {
       title: 'Mapa da freguesia',
@@ -1131,7 +1144,7 @@ export function resolver(nome, sub) {
   if (nome === 'avisos') return avisosEcra();
   if (nome === 'sismos') return sismosEcra();
   if (nome === 'fogos') {
-    return { title: 'Fogos', theme: AZUL, html: pagina({ titulo: 'Fogos', corpo: corpoFogos() }), montar: montarFogos, dinamico: true };
+    return { title: 'Fogos', theme: AZUL, html: pagina({ titulo: 'Fogos', corpo: corpoFogos(ligacaoNotificacoes()) }), montar: montarFogos, dinamico: true };
   }
   if (nome === 'figuras') return figurasEcra();
   if (nome === 'sobre') return sobre();

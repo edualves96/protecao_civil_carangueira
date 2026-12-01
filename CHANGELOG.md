@@ -6,6 +6,33 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.15.0 (1 Dec 2026)
+Phase 4 of the plan: push notifications.
+- **"Notificações"** (`#/notificacoes`, `app/js/notificacoes.js`; linked from the home screen,
+  Avisos do tempo, Fogos, a sent report and Sobre while notifications are off): turn them on or
+  off and pick topics: fire within 10 km, IPMA warnings for the Leiria district (yellow and up,
+  sea agitation excluded), heavy rain forecast for Caranguejeira in the next 12 hours (only when
+  IPMA has no rain warning), unit notices, and the status of your own reports. The phone's
+  permission prompt comes on the tap. On iPhone it explains that the app must be installed on
+  the Home Screen first (iOS 16.4+). The subscription is re-synced on each start and after a
+  report is sent (so the report's code reaches the server).
+- **Server** (`supabase/notificacoes.sql`, run once after `schema.sql`): subscriptions only
+  through `push_registar` / `push_remover` (nobody can list them with the public key), unit
+  notices (public for 7 days, written by admins), a list of what was already sent, and the last
+  notified status of each report. The sender reads and marks through `push_ciclo` /
+  `push_concluir`, guarded by a send code (`PUSH_TOKEN`) stored only bcrypt-hashed.
+- **Sender** (`scripts/push.mjs`): a second job in the publish workflow, after the deploy, that
+  never runs two at once and is never cancelled mid-send. It reads `upcc.pt/dados/fogos.json`,
+  `tempo.json` and the IPMA warnings, sends each alert once with the `web-push` library (VAPID;
+  public key in `app/js/config.js`, private key in the `VAPID_PRIVATE_KEY` secret) and deletes
+  subscriptions the push service reports as gone. Does nothing until both secrets exist.
+  `node scripts/push.mjs --ensaio` shows what it would send now.
+- **Service worker**: shows the notification and opens the right screen on tap.
+- **Admin area**: new "Avisos" tab to write a unit notice (title and up to 300 characters), see
+  whether it went out and to how many phones, and delete it. Notices also show on the home
+  screen for 3 days.
+- Privacy page: new "Notificações" section.
+
 ## 0.14.0 (1 Dec 2026)
 Phase 3 of the plan: the server (Supabase) and the admin area.
 - **Database** in `supabase/schema.sql` (run once in the Supabase SQL Editor): reports, suggestions,

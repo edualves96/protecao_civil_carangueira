@@ -168,6 +168,33 @@ One-time setup, in the Supabase dashboard:
 Supabase's built-in email sender only sends a few emails per hour, which is enough for admin
 invites. For more (for example password resets for many admins), set up custom SMTP later.
 
+## Notifications (Web Push)
+
+Residents turn them on in `#/notificacoes` and pick topics: fire within 10 km, IPMA warnings,
+heavy rain in Caranguejeira, unit notices and their own reports' status. The phone registers its
+subscription in Supabase; the second job of the publish workflow (`scripts/push.mjs`) checks every
+10 minutes, after each deploy, and sends each alert once. Admins write unit notices in
+`#/admin/avisos`. On iPhone and iPad, notifications only work once the app is on the Home Screen
+(iOS 16.4 or later).
+
+One-time setup:
+
+1. **Database:** SQL Editor → New query → paste all of `supabase/notificacoes.sql` → Run. The
+   result shows a `push_token` once: that's the send code.
+2. **GitHub secrets** (Settings → Secrets and variables → Actions → New repository secret):
+   - `PUSH_TOKEN`: the send code from step 1.
+   - `VAPID_PRIVATE_KEY`: the private key from `push-segredos.txt` (local, gitignored). Its public
+     half is `VAPID_PUBLICA` in `app/js/config.js`.
+3. Until both secrets exist, the job just logs "por configurar" and the app's "Ativar" button
+   fails gracefully if the SQL hasn't been run.
+
+To see what would be sent right now, without sending: `node scripts/push.mjs --ensaio`. With
+made-up data: `--dados=folder` (with `fogos.json`, `tempo.json` and `ipma.json`).
+
+To replace the keys (for example if the private key leaked): generate a new pair, put the public
+key in `config.js` and the private key in the secret. Every phone then has to turn notifications
+on again. A new send code: `select public.push_novo_token();` and update `PUSH_TOKEN`.
+
 ## Parish map (offline)
 
 `app/mapa/freguesia.json` holds the roads, tracks, water, place names and parish boundary from

@@ -2,7 +2,7 @@
 // Estratégia: rede primeiro (para ter sempre a versão mais recente) e, sem rede, a cópia guardada.
 // Ao publicar uma nova versão, atualize VERSAO para renovar a cópia guardada.
 
-const VERSAO = '0.14.0';
+const VERSAO = '0.15.0';
 const CACHE = `pcc-${VERSAO}`;
 
 const FICHEIROS = [
@@ -40,6 +40,7 @@ const FICHEIROS = [
   'js/sugestoes.js',
   'js/admin.js',
   'js/autorizacoes.js',
+  'js/notificacoes.js',
   'mapa/freguesia.json',
   'conteudo/kit.json',
   'conteudo/mochila.json',
@@ -102,5 +103,36 @@ self.addEventListener('fetch', (e) => {
       }
       return Response.error();
     }
+  })());
+});
+
+/* ---------- Notificações (enviadas por scripts/push.mjs) ---------- */
+
+// A mensagem chega cifrada e o navegador decifra-a: { t: título, b: texto, u: "#/ecrã", tag }.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { b: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.t || 'Proteção Civil Caranguejeira', {
+    body: d.b || '',
+    icon: 'icons/icon-192.png',
+    tag: d.tag || undefined,
+    lang: 'pt-PT',
+    data: { rota: /^#\//.test(d.u || '') ? d.u : '#/' },
+  }));
+});
+
+// Toque na notificação: abre a app no ecrã do aviso (ou muda para ele, se já estiver aberta).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const rota = e.notification.data?.rota || '#/';
+  e.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const janela = janelas.find((j) => j.url.startsWith(self.registration.scope));
+    if (janela) {
+      await janela.focus();
+      janela.postMessage({ tipo: 'abrir', rota });
+      return;
+    }
+    await self.clients.openWindow(new URL(rota, self.registration.scope).href);
   })());
 });

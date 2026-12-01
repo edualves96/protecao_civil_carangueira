@@ -9,7 +9,7 @@ let pedido = null; // evento beforeinstallprompt guardado para usar no botão
 let instalada = false;
 
 const ua = navigator.userAgent;
-const ehIOS = () => /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+export const ehIOS = () => /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const ehAndroid = () => /Android/.test(ua);
 
 export function emModoApp() {

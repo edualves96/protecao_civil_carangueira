@@ -63,6 +63,10 @@
         "texto": "Quando envia um relato, seguem para a Unidade Local de Proteção Civil: o tipo de situação, a descrição, o sítio, a fotografia (com a data, a hora e o local escritos por cima) e, se os escrever, o seu nome e contacto.\n\nSó os administradores da Unidade Local e da Junta de Freguesia os veem, para tratar a situação. Os relatos e as fotografias ficam guardados até um administrador os apagar."
       },
       {
+        "titulo": "Notificações",
+        "texto": "Só recebe notificações se as ativar, em \"Notificações\". Para as enviar, o servidor guarda o endereço que o seu navegador dá para isso, os temas que escolheu e os códigos dos relatos que enviou (para avisar quando o estado mudar). Não guarda o seu nome, o número de telefone nem a localização.\n\nAs notificações passam pelo serviço do fabricante do navegador ou do telemóvel (Google, Apple, Mozilla ou Microsoft), cifradas. Quando as desliga, a inscrição é apagada do servidor."
+      },
+      {
         "titulo": "Sugestões",
         "texto": "As sugestões são enviadas sem nome. Depois de decididas, ficam à vista de todos na app, como aprovadas ou não aprovadas. Não escreva dados pessoais numa sugestão."
       },

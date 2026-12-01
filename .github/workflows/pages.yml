@@ -18,12 +18,12 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   publicar:
+    # Uma publicação nova cancela a que estiver a meio (só esta parte, não o envio das notificações).
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -58,3 +58,32 @@ jobs:
       - id: nova-tentativa
         if: steps.publicacao.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+  # Notificações no telemóvel: depois de publicar, vê se há incêndios perto, avisos do IPMA,
+  # chuva forte, avisos da Unidade Local ou relatos com estado novo, e envia a quem as ativou.
+  # Lê os dados do site publicado. Precisa dos segredos PUSH_TOKEN e VAPID_PRIVATE_KEY; sem
+  # eles, não faz nada. Um envio nunca é cancelado a meio (para não repetir mensagens).
+  notificar:
+    needs: publicar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: notificacoes
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enviar as notificações
+        run: |
+          if [ -z "$PUSH_TOKEN" ] || [ -z "$VAPID_PRIVATE_KEY" ]; then
+            echo "Notificações por configurar (faltam os segredos PUSH_TOKEN e VAPID_PRIVATE_KEY)."
+            exit 0
+          fi
+          npm install --no-save --no-audit --no-fund web-push@3.6.7
+          node scripts/push.mjs
+        env:
+          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}

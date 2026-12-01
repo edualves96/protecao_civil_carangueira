@@ -2,9 +2,18 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.14.0';
+export const VERSAO = '0.15.0';
 
 export const NOVIDADES = [
+  {
+    versao: '0.15.0',
+    data: '01/12/2026',
+    itens: [
+      'Notificações no telemóvel, mesmo com a app fechada: incêndio a menos de 10 km, avisos do IPMA para o distrito de Leiria, chuva forte prevista em Caranguejeira, avisos da Unidade Local e o estado dos seus relatos. Escolha o que quer receber em "Notificações".',
+      'Os avisos da Unidade Local aparecem também no início da app durante 3 dias.',
+      'No iPhone e no iPad, as notificações funcionam com a app instalada no ecrã principal (iOS 16.4 ou mais recente).',
+    ],
+  },
   {
     versao: '0.14.0',
     data: '01/12/2026',

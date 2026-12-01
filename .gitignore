@@ -6,3 +6,5 @@ fogos.txt
 # Gerado no GitHub Actions a partir do Fogos.pt
 app/dados/
 handoff.md
+# Chave privada das notificações (copiar para o segredo VAPID_PRIVATE_KEY do GitHub)
+push-segredos.txt
