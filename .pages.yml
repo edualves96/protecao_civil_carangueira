@@ -17,6 +17,14 @@ components:
   guia:
     type: object
     fields:
+      - name: revisto
+        label: Revisto pela Unidade Local (só nos primeiros socorros)
+        description: Um guia de primeiros socorros só aparece na app depois de marcado. Antes disso, vê-se em upcc.pt/?rever#/agir
+        type: boolean
+      - name: fonte
+        label: Fonte ou nota de revisão
+        description: Opcional. Por exemplo "Revisto pelos Bombeiros dos Cardosos em 12/2026".
+        type: text
       - name: primeiro
         label: Primeiros passos (numerados)
         type: object
@@ -41,7 +49,7 @@ components:
                 description: Veja todas as figuras em https://upcc.pt/#/figuras
                 type: select
                 options:
-                  values: [sair, porta, ligar, fumo, quente, escadas, janela, rolar, tampa, mesa, ficar, aberto, parede, rua, carro, gas, afastar, evacuar, fumo-estrada, casa-fechar, baldes, pano, nao-atravessar, subir, radio, agua-casa, cabo, voltar, beber, sol-casa, persianas, tonturas, carro-calor, vizinho, casa-vento, arvore, trovoada, ramos, camadas, aquecer, arejar, co, dormir, vento, nao-filmar, escola, lavar, lanterna, tomada, frigorifico, gerador, medico]
+                  values: [sair, porta, ligar, fumo, quente, escadas, janela, rolar, tampa, mesa, ficar, aberto, parede, rua, carro, gas, afastar, evacuar, fumo-estrada, casa-fechar, baldes, pano, nao-atravessar, subir, radio, agua-casa, cabo, voltar, beber, sol-casa, persianas, tonturas, carro-calor, vizinho, casa-vento, arvore, trovoada, ramos, camadas, aquecer, arejar, co, dormir, vento, nao-filmar, escola, lavar, lanterna, tomada, frigorifico, gerador, medico, pressionar, agua-fria, costas, abdominal, compressoes, dae, lado, imobilizar]
               - name: t
                 label: O que fazer
                 description: Uma ordem curta, por exemplo "Avise todos e saia."
@@ -72,7 +80,7 @@ components:
                 description: Veja todas as figuras em https://upcc.pt/#/figuras
                 type: select
                 options:
-                  values: [sair, porta, ligar, fumo, quente, escadas, janela, rolar, tampa, mesa, ficar, aberto, parede, rua, carro, gas, afastar, evacuar, fumo-estrada, casa-fechar, baldes, pano, nao-atravessar, subir, radio, agua-casa, cabo, voltar, beber, sol-casa, persianas, tonturas, carro-calor, vizinho, casa-vento, arvore, trovoada, ramos, camadas, aquecer, arejar, co, dormir, vento, nao-filmar, escola, lavar, lanterna, tomada, frigorifico, gerador, medico]
+                  values: [sair, porta, ligar, fumo, quente, escadas, janela, rolar, tampa, mesa, ficar, aberto, parede, rua, carro, gas, afastar, evacuar, fumo-estrada, casa-fechar, baldes, pano, nao-atravessar, subir, radio, agua-casa, cabo, voltar, beber, sol-casa, persianas, tonturas, carro-calor, vizinho, casa-vento, arvore, trovoada, ramos, camadas, aquecer, arejar, co, dormir, vento, nao-filmar, escola, lavar, lanterna, tomada, frigorifico, gerador, medico, pressionar, agua-fria, costas, abdominal, compressoes, dae, lado, imobilizar]
               - name: q
                 label: Situação
                 description: Uma pergunta curta, por exemplo "Há fumo?"
@@ -621,6 +629,42 @@ content:
                 pattern:
                   regex: "^([0-3][0-9]/[01][0-9]/[0-9]{4})?$"
                   message: Use o formato dd/mm/aaaa.
+      - name: ligacoes
+        label: Comunicar online (ligações)
+        description: Formulários e sites oficiais, em baixo, nos Contactos úteis.
+        type: object
+        fields:
+          - name: titulo
+            label: Título da secção
+            type: string
+          - name: nota
+            label: Nota
+            description: Opcional.
+            type: text
+          - name: itens
+            label: Ligações
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{nome}"
+            fields:
+              - name: nome
+                label: Nome
+                type: string
+                required: true
+              - name: desc
+                label: Descrição
+                description: Para que serve, em uma ou duas frases.
+                type: text
+              - name: url
+                label: Endereço
+                description: Começa por https:// (abre o site) ou por #/ (abre uma página da app, por exemplo #/sepna).
+                type: string
+                required: true
+                pattern:
+                  regex: "^(https?://\\S+|#/\\S+)$"
+                  message: Um endereço começado por https:// ou por #/
 
   - name: guias
     label: O que fazer se…
@@ -660,6 +704,24 @@ content:
         component: guia
       - name: falta-agua
         label: Falta de água prolongada
+        component: guia
+      - name: socorro-rcp
+        label: "Primeiros socorros: não respira"
+        component: guia
+      - name: socorro-inconsciente
+        label: "Primeiros socorros: inconsciente, mas respira"
+        component: guia
+      - name: socorro-engasgamento
+        label: "Primeiros socorros: engasgamento"
+        component: guia
+      - name: socorro-hemorragia
+        label: "Primeiros socorros: hemorragia"
+        component: guia
+      - name: socorro-queimadura
+        label: "Primeiros socorros: queimadura"
+        component: guia
+      - name: socorro-fratura
+        label: "Primeiros socorros: fratura ou entorse"
         component: guia
 
   - name: textos
@@ -711,3 +773,31 @@ content:
                 label: Texto
                 description: Uma linha em branco separa parágrafos.
                 type: text
+      - name: sepna
+        label: SOS Ambiente e Território (SEPNA)
+        description: A página que se abre em Contactos úteis → Comunicar online.
+        type: object
+        fields:
+          - name: intro
+            label: Texto de abertura
+            type: text
+          - name: quando
+            label: Quando contactar
+            description: Uma situação por linha, curta.
+            type: string
+            list: true
+          - name: urgente
+            label: Aviso de emergência
+            type: text
+          - name: telefone
+            label: Telefone
+            type: string
+            pattern:
+              regex: "^[0-9+ ]*$"
+              message: Só algarismos, espaços e o sinal +.
+          - name: formulario
+            label: Endereço do formulário da GNR
+            type: string
+            pattern:
+              regex: "^(https?://\\S+)?$"
+              message: Um endereço começado por https://

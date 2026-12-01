@@ -51,6 +51,16 @@
           "fonte": "e-redes.pt",
           "fonteUrl": "https://www.e-redes.pt/pt-pt/ajuda/perguntas-frequentes/relacao-com-o-cliente-e-atendimento",
           "consultado": "11/11/2026"
+        },
+        {
+          "nome": "SOS Ambiente e Território (GNR)",
+          "num": "808 200 520",
+          "desc": "Linha do SEPNA, da GNR, para denunciar crimes contra o ambiente: queimadas ilegais, descargas, lixo ou entulho abandonado. 24 horas.",
+          "confirmado": true,
+          "sos": false,
+          "fonte": "ccdrc.pt",
+          "fonteUrl": "https://www.ccdrc.pt/pt/sos-ambiente-e-territorio",
+          "consultado": "01/12/2026"
         }
       ]
     },
@@ -69,24 +79,24 @@
           "consultado": "11/11/2026"
         },
         {
-          "nome": "Bombeiros que servem Caranguejeira",
-          "num": "",
-          "desc": "Número direto por confirmar com a Proteção Civil Municipal.",
-          "confirmado": false,
+          "nome": "Associação Humanitária dos Cardosos (bombeiros)",
+          "num": "966 218 705",
+          "desc": "Rua Quinta do Salgueiro 86, 2495-106 Leiria. Numa emergência, ligue 112.",
+          "confirmado": true,
           "sos": false,
-          "fonte": "",
+          "fonte": "Unidade Local de Proteção Civil",
           "fonteUrl": "",
-          "consultado": ""
+          "consultado": "01/12/2026"
         },
         {
-          "nome": "Posto local da GNR",
-          "num": "",
-          "desc": "Número e posto responsável por confirmar.",
-          "confirmado": false,
+          "nome": "GNR: Posto Territorial de Leiria",
+          "num": "244 830 150",
+          "desc": "Para situações que não são emergências. Numa emergência, ligue 112.",
+          "confirmado": true,
           "sos": false,
           "fonte": "",
           "fonteUrl": "",
-          "consultado": ""
+          "consultado": "01/12/2026"
         },
         {
           "nome": "Proteção Civil Municipal de Leiria",
@@ -97,8 +107,54 @@
           "fonte": "",
           "fonteUrl": "",
           "consultado": ""
+        },
+        {
+          "nome": "SMAS de Leiria: avarias e roturas de água",
+          "num": "800 202 252",
+          "desc": "Fugas de água, roturas na rua ou falta de água. Grátis, 24 horas.",
+          "confirmado": true,
+          "sos": false,
+          "fonte": "",
+          "fonteUrl": "",
+          "consultado": "01/12/2026"
+        },
+        {
+          "nome": "SMAS de Leiria: atendimento geral",
+          "num": "244 817 300",
+          "desc": "Contratos, faturas e outros assuntos da água.",
+          "confirmado": true,
+          "sos": false,
+          "fonte": "",
+          "fonteUrl": "",
+          "consultado": "01/12/2026"
         }
       ]
     }
-  ]
+  ],
+  "ligacoes": {
+    "titulo": "Comunicar online",
+    "nota": "",
+    "itens": [
+      {
+        "nome": "Registar uma queima ou queimada",
+        "desc": "Antes de queimar sobrantes ou fazer uma queimada, peça autorização ou comunique-a na plataforma do ICNF. Em dias de perigo de incêndio muito elevado ou máximo não são permitidas.",
+        "url": "https://fogos.icnf.pt/InfoQueimasQueimadas/"
+      },
+      {
+        "nome": "Comunicar um ninho de vespa asiática",
+        "desc": "Diga onde está o ninho, de preferência com uma fotografia. Não se aproxime nem tente destruí-lo.",
+        "url": "https://survey123.arcgis.com/share/ce3a8119dfee47448f137fbe22387254"
+      },
+      {
+        "nome": "SOS Ambiente e Território (GNR)",
+        "desc": "O que é, quando contactar e como enviar uma denúncia ao SEPNA.",
+        "url": "#/sepna"
+      },
+      {
+        "nome": "Reerguer Leiria",
+        "desc": "O plano da Câmara Municipal de Leiria para reconstruir o concelho depois da tempestade Kristin.",
+        "url": "https://www.cm-leiria.pt/reerguer-leiria"
+      }
+    ]
+  }
 }

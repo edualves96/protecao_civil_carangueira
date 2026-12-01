@@ -6,6 +6,55 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.13.0 (1 Dec 2026)
+Phase 2 of the plan: the parish map.
+- **Saved parish map** (`app/mapa/freguesia.json`, about 105 KB compressed): roads by class,
+  tracks, rivers and streams, lakes, 97 place names and the parish boundary, from OpenStreetMap
+  via Overpass. Regenerate with `node scripts/mapa.mjs` (not run automatically). It's cached by the
+  service worker with the app.
+- Every map in the app (meeting points, Fogos, received location, the new map) draws it under the
+  OpenStreetMap tiles (`mapa.js`, no library): when tiles can't load, the saved map shows, with
+  place names and a "Sem internet" label. OSM's tile servers don't allow bulk downloads for
+  offline use, which is why the app draws its own.
+- **"Mapa da freguesia"** (`#/mapa`, in the menu under Fogos): fires, the family's meeting points
+  and reference places as layers people can switch on and off (remembered on the phone), "Onde
+  estou", "Ver a freguesia toda", a details card when a marker is tapped, a legend, and the rain
+  forecast for the next 12 hours in Caranguejeira. Panning stays within the parish area.
+- The place names also make "Avisar a família" and the SEPNA helper say "Perto de: Cardosos
+  (250 m a norte)" instead of only distances from the centre, without internet.
+- Fogos page links to the map. Menu height steps adjusted for 12 items.
+- Not done in this phase: road closures (they need the admin area in phase 3), rain radar and
+  flood zones (no suitable free source checked yet).
+
+## 0.12.0 (1 Dec 2026)
+Phase 1 of the plan from the 30 Nov meeting with the unit.
+- **Forecast for Caranguejeira itself** from Open-Meteo (free for non-commercial use, data
+  CC BY 4.0, credited on the page). `scripts/tempo.mjs` runs in the publish workflow every 10
+  minutes and writes `app/dados/tempo.json`; `app/js/meteo.js` reads it. If it's missing or more
+  than 6 hours old, the app falls back to IPMA's forecast for Leiria. Warnings, earthquakes and
+  fire risk stay with IPMA.
+- Each hour on the forecast slider now shows rain in mm and wind gusts, named by the tables'
+  levels. From "Chuva forte" or "Rajadas fortes" up it shows the advice and an "O que fazer" link
+  to the table row.
+- **IPMA fire risk** for the Leiria municipality (`rcm-d0.json`, code 1009) on `#/avisos`; the
+  home IPMA line adds it when it's "elevado" or higher.
+- **Reference tables** in `app/conteudo/tabelas.json` (editable in Pages CMS): the unit's rain
+  table, plus wind and fire-risk drafts. A table only shows once marked "revisto"; add `?rever` to
+  the address to preview drafts.
+- **Contacts:** SOS Ambiente e Território (808 200 520, confirmed via CCDRC), the Associação
+  Humanitária dos Cardosos (966 218 705), GNR Posto Territorial de Leiria (244 830 150) and SMAS
+  de Leiria: avarias 24 h (800 202 252) and atendimento geral (244 817 300). The SMAS meter
+  readings line (800 500 007) is left out, as it isn't about emergencies.
+- **"Comunicar online"** in Contactos úteis: burn registration (ICNF), Asian hornet nest form,
+  SOS Ambiente and Reerguer Leiria. Editable in Pages CMS.
+- **SEPNA page** (`#/sepna`): what it is, when to contact it, a call button, and a draft box that
+  can add the location, then copies the text and opens the GNR form (which can't be pre-filled).
+- **First aid guides** (6: not breathing/CPR, unconscious but breathing, choking, bleeding,
+  burns, fractures) with 8 new pictograms, written from INEM and European Resuscitation Council
+  guidance, in a new "Primeiros socorros" list on `#/agir`. Published as reviewed at the unit's
+  request; each has a "revisto" box in Pages CMS, and an unticked one is hidden (preview with
+  `?rever#/agir`).
+
 ## 0.11.1 (26 Nov 2026)
 - The home top block takes much less room on phones when nothing needs action: about 200 px
   instead of 310 px when calm, and about 240 px instead of 370 px without recent data. Today's

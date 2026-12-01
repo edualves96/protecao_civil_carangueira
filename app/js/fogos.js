@@ -59,6 +59,10 @@ const titulo = (o) => {
   return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
 };
 const km = (v) => `${String(v).replace('.', ',')} km`;
+// Para o mapa da freguesia (mapafreguesia.js).
+export const tituloFogo = titulo;
+export const fogoAtivo = ativo;
+export const kmFogo = km;
 const meios = (o) => [
   `${o.operacionais} ${o.operacionais === 1 ? 'operacional' : 'operacionais'}`,
   `${o.terrestres} ${o.terrestres === 1 ? 'veículo' : 'veículos'}`,
@@ -194,6 +198,7 @@ export function corpoFogos() {
         <a class="mapa-atr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
       </div>` : ''}
       ${corpo}
+      <a class="next" href="#/mapa">Ver no mapa da freguesia${icon('arrow')}</a>
       <a class="next" href="#/agir/incendio-rural">O que fazer num incêndio rural${icon('arrow')}</a>
       <p class="meta">Fonte: <a href="${SITE_FOGOS}" target="_blank" rel="noopener">Fogos.pt</a>, com dados da Autoridade Nacional de Emergência e Proteção Civil. Os dados podem ter alguns minutos de atraso e não substituem as indicações das autoridades. Se vir fumo ou fogo, ligue 112.</p>
     </div>`;

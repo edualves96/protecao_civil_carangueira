@@ -2,9 +2,32 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.11.1';
+export const VERSAO = '0.13.0';
 
 export const NOVIDADES = [
+  {
+    versao: '0.13.0',
+    data: '01/12/2026',
+    itens: [
+      'Mapa da freguesia: incêndios ativos, pontos de encontro e locais de referência num só mapa, com a chuva prevista para as próximas 12 horas.',
+      'O mapa da freguesia fica guardado no telemóvel: sem internet, todos os mapas da app mostram as estradas, os caminhos, as ribeiras e os nomes dos lugares.',
+      '"Avisar a família" e "SOS Ambiente" dizem onde está pelo nome do lugar mais perto, por exemplo "Perto de: Cardosos", mesmo sem internet.',
+    ],
+  },
+  {
+    versao: '0.12.0',
+    data: '01/12/2026',
+    itens: [
+      'Guias de primeiros socorros: não respira, inconsciente mas a respirar, engasgamento, hemorragia, queimadura e fratura, com figuras novas.',
+      'A previsão do tempo passa a ser para Caranguejeira, e não para a cidade de Leiria.',
+      'Em cada hora da previsão, a chuva em milímetros e as rajadas de vento. Com chuva forte ou rajadas fortes, aparecem os cuidados a ter.',
+      'O risco de incêndio de hoje no concelho de Leiria, calculado pelo IPMA, na página dos avisos. No início, aparece quando é elevado ou maior.',
+      'Tabela da chuva: o que pode acontecer em cada nível e os cuidados a ter.',
+      'Novos contactos: SOS Ambiente e Território (GNR), Associação Humanitária dos Cardosos, Posto da GNR de Leiria e SMAS de Leiria (avarias de água, 24 horas, e atendimento geral).',
+      'Comunicar online: registar uma queima ou queimada, comunicar um ninho de vespa asiática e o plano Reerguer Leiria.',
+      'Página do SOS Ambiente e Território: quando contactar o SEPNA, a linha e uma ajuda para preencher o formulário da GNR.',
+    ],
+  },
   {
     versao: '0.11.1',
     data: '26/11/2026',

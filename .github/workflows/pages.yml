@@ -39,6 +39,9 @@ jobs:
         run: node scripts/fogos.mjs
         env:
           FOGOS_API_KEY: ${{ secrets.FOGOS_API_KEY }}
+      # Previsão do tempo para Caranguejeira (Open-Meteo, sem chave).
+      - name: Buscar a previsão do tempo para Caranguejeira (Open-Meteo)
+        run: node scripts/tempo.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

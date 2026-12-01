@@ -13,7 +13,7 @@ import { corpoFogos, montarFogos, atualizarFogos, estadoFogos, SITE_FOGOS } from
 import {
   avisos as fonteAvisos, sismos as fonteSismos, avisosDoDistrito, periodo, quando, dia, hora, meiaNoite,
   textoObtido, atualizarEcra, classeVivo, RECENTE, SITE_AVISOS, SITE_SISMOS,
-  previsao as fontePrevisao, horas as fonteHoras,
+  previsao as fontePrevisao, horas as fonteHoras, risco as fonteRisco,
 } from './ipma.js';
 import { tempoHoje, tempoDestaque, corpoPrevisao, montarPrevisao } from './tempo.js';
 
@@ -22,6 +22,10 @@ import { corpoCopia, montarCopia } from './copia.js';
 import { corpoSimulacro, montarSimulacro } from './simulacro.js';
 import { corpoQuiz, montarQuiz } from './quiz.js';
 import { corpoAvisar, montarAvisar, corpoAqui, montarAqui } from './localizacao.js';
+import { corpoSepna, montarSepna } from './sepna.js';
+import { corpoMapaFreguesia, montarMapaFreguesia } from './mapafreguesia.js';
+import { blocoRisco, corpoTabelas, riscoDeHoje, aRever } from './tabelas.js';
+import { atualizarMeteo, meteoValido } from './meteo.js';
 
 const AZUL = '#0B57A4';
 
@@ -39,6 +43,19 @@ export const RISCOS = [
   { id: 'falta-agua', nome: 'Falta de água prolongada', de: 'de uma falta de água prolongada', icon: 'gota' },
 ];
 const PRINCIPAIS = ['sismo', 'incendio-rural', 'cheias', 'calor'];
+
+// Primeiros socorros: guias como os dos riscos (mesmo formato, em guias.json). Um guia só
+// aparece depois de a Unidade Local o marcar como revisto no Pages CMS; antes disso vê-se
+// com ?rever no endereço (por exemplo upcc.pt/?rever#/agir).
+export const SOCORROS = [
+  { id: 'socorro-rcp', nome: 'Não respira', icon: 'coracao' },
+  { id: 'socorro-inconsciente', nome: 'Inconsciente, mas respira', icon: 'socorro' },
+  { id: 'socorro-engasgamento', nome: 'Engasgamento', icon: 'socorro' },
+  { id: 'socorro-hemorragia', nome: 'Hemorragia', icon: 'gota' },
+  { id: 'socorro-queimadura', nome: 'Queimadura', icon: 'socorro' },
+  { id: 'socorro-fratura', nome: 'Fratura ou entorse', icon: 'socorro' },
+];
+const guiaRevisto = (id) => conteudo.guias?.[id] && conteudo.guias[id].revisto !== false;
 
 // Estados do bloco do topo, a partir dos avisos do IPMA para o distrito de Leiria.
 // Os estados com aviso também se podem ver em demonstração (?demo=laranja).
@@ -181,8 +198,11 @@ function linhaRisco(r, destaque = false, hl = '') {
 }
 
 // Linha curta com os avisos do tempo (IPMA), por baixo do estado dos fogos.
+// Com risco de incêndio elevado ou mais, junta-o à linha: é quando importa saber.
 function linhaTempo(t) {
-  const texto = t.nivel ? `${t.nivel} · ${t.big}` : (t.id === 'verde' ? 'Sem avisos nos próximos 3 dias' : t.big);
+  const base = t.nivel ? `${t.nivel} · ${t.big}` : (t.id === 'verde' ? 'Sem avisos nos próximos 3 dias' : t.big);
+  const r = riscoDeHoje();
+  const texto = r && r.nivel >= 3 ? `${base} · Risco de incêndio ${r.nome.toLowerCase()}` : base;
   return `
     <a class="tempo-l tempo-${t.id}" href="#/avisos">
       <span class="tempo-cor" aria-hidden="true"></span>
@@ -343,9 +363,8 @@ function inicio() {
       </div>`,
     montar: (raiz) => {
       atualizarEcra(raiz, fonteAvisos);
-      atualizarEcra(raiz, fontePrevisao);
-      // As horas também se guardam já, para a previsão hora a hora funcionar depois sem rede.
-      atualizarEcra(raiz, fonteHoras);
+      atualizarEcra(raiz, fonteRisco);
+      atualizarTempo(raiz);
       atualizarFogos().then((mudou) => { if (mudou) window.dispatchEvent(new CustomEvent('pcc:dados')); });
     },
     dinamico: true,
@@ -412,6 +431,7 @@ const SIMPLES = {};
 
 function agir() {
   const t = conteudo.textos?.agir || {};
+  const socorros = SOCORROS.filter((r) => conteudo.guias?.[r.id] && (guiaRevisto(r.id) || aRever()));
   return {
     title: 'O que fazer se…',
     theme: AZUL,
@@ -421,6 +441,11 @@ function agir() {
       corpo: `
         ${t.intro ? `<p class="intro">${texto(t.intro)}</p>` : ''}
         <ul class="rows">${RISCOS.map((r) => linhaRisco(r)).join('')}</ul>
+        ${socorros.length ? `
+        <section class="guia-sec" aria-labelledby="socorros-t">
+          <h2 class="sh" id="socorros-t">Primeiros socorros</h2>
+          <ul class="rows">${socorros.map((r) => linhaRisco({ ...r, nome: guiaRevisto(r.id) ? r.nome : `${r.nome} <span class="tab-rever">Por rever</span>` })).join('')}</ul>
+        </section>` : ''}
         ${t.nota ? `<p class="hint">${texto(t.nota)}</p>` : ''}`,
     }),
   };
@@ -493,13 +518,22 @@ function guiaVisual(g) {
 }
 
 function guiaRisco(id) {
-  const r = RISCOS.find((x) => x.id === id);
+  const socorro = SOCORROS.find((x) => x.id === id);
+  const r = RISCOS.find((x) => x.id === id) || socorro;
   if (!r) return null;
   const base = { title: r.nome, theme: AZUL };
   const cabecalho = { titulo: r.nome, voltar: '#/agir', voltarTxt: 'O que fazer se…', editar: 'guias' };
 
   const guia = conteudo.guias?.[id];
-  if (guia) return { ...base, html: pagina({ ...cabecalho, corpo: guiaVisual(guia) }), montar: montarFiguras };
+  if (socorro && guia && !guiaRevisto(id) && !aRever()) {
+    return { ...base, html: pagina({ ...cabecalho, corpo: emBreve('Este guia está a ser revisto pela Unidade Local de Proteção Civil.') }) };
+  }
+  if (guia) {
+    const aviso = socorro && guia.revisto === false
+      ? `<p class="av-112">Por rever: este guia ainda não foi revisto pela Unidade Local. ${guia.fonte ? esc(guia.fonte) : ''}</p>`
+      : '';
+    return { ...base, html: pagina({ ...cabecalho, corpo: aviso + guiaVisual(guia) }), montar: montarFiguras };
+  }
   return { ...base, html: pagina({ ...cabecalho, corpo: emBreve(`O que fazer antes, durante e depois ${r.de}.`) }) };
 }
 
@@ -522,6 +556,29 @@ function figurasEcra() {
   };
 }
 
+// Serviços para comunicar online (formulários oficiais e páginas da app), em Contactos úteis.
+// Um endereço começado por "#/" abre uma página da app; os outros abrem o site, à parte.
+function seccaoLigacoes(lig) {
+  const itens = (lig?.itens || []).filter((x) => x && x.nome && x.url);
+  if (!itens.length) return '';
+  const linhaL = (x) => {
+    const interna = /^#\//.test(x.url);
+    const url = interna ? x.url : ligacaoSegura(x.url);
+    if (!url) return '';
+    return `
+      <li><a class="lig" href="${esc(url)}"${interna ? '' : ' target="_blank" rel="noopener"'}>
+        <span class="lig-txt"><span class="lig-t">${esc(x.nome)}</span>${x.desc ? `<span class="lig-d">${esc(x.desc)}</span>` : ''}</span>
+        ${icon(interna ? 'chev' : 'external', 'i lig-ic')}
+      </a></li>`;
+  };
+  return `
+    <section class="guia-sec" aria-labelledby="ct-lig">
+      <h2 class="sh" id="ct-lig">${esc(lig.titulo || 'Comunicar online')}</h2>
+      ${lig.nota ? `<p class="nota">${texto(lig.nota)}</p>` : ''}
+      <ul class="ligs">${itens.map(linhaL).join('')}</ul>
+    </section>`;
+}
+
 function contactos() {
   const dados = conteudo.contactos || {};
   const linha = (c) => {
@@ -534,7 +591,7 @@ function contactos() {
     const url = ligacaoSegura(c.fonteUrl);
     const nomeFonte = esc(c.fonte || url);
     const fonte = nomeFonte
-      ? `<p class="ct-fonte">Confirmado em ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${nomeFonte}</a>` : nomeFonte}${c.consultado ? ` a ${esc(c.consultado)}` : ''}</p>`
+      ? `<p class="ct-fonte">Confirmado ${url ? `em <a href="${esc(url)}" target="_blank" rel="noopener">${nomeFonte}</a>` : `pela ${nomeFonte}`}${c.consultado ? ` a ${esc(c.consultado)}` : ''}</p>`
       : '';
     return `
       <li><a class="ct${c.sos ? ' ct-sos' : ''}" href="tel:${paraTel(c.num)}">
@@ -558,6 +615,7 @@ function contactos() {
             ${g.nota ? `<p class="nota">${texto(g.nota)}</p>` : ''}
             <ul class="cts">${(g.itens || []).filter((c) => c && c.nome).map(linha).join('')}</ul>
           </section>`).join('')}
+        ${seccaoLigacoes(dados.ligacoes)}
         <button class="imprimir" type="button" data-imprimir-contactos>${icon('imprimir')}Imprimir os contactos</button>
         <p class="hint">Uma folha com estes números e os contactos do seu plano da família, para pôr no frigorífico ou na mochila.</p>`,
     }),
@@ -717,10 +775,18 @@ function linhaDoTempo(todos, agora) {
     </figure>`;
 }
 
+// Previsão: pede a de Caranguejeira (Open-Meteo). A do IPMA para Leiria fica como reserva:
+// a diária pede-se sempre (é pequena); a hora a hora só quando falta a de Caranguejeira.
+function atualizarTempo(raiz) {
+  atualizarMeteo().then((mudou) => { if (mudou) window.dispatchEvent(new CustomEvent('pcc:dados')); });
+  atualizarEcra(raiz, fontePrevisao);
+  if (!meteoValido()) atualizarEcra(raiz, fonteHoras);
+}
+
 function montarAvisos(raiz) {
   atualizarEcra(raiz, fonteAvisos);
-  atualizarEcra(raiz, fontePrevisao);
-  atualizarEcra(raiz, fonteHoras);
+  atualizarEcra(raiz, fonteRisco);
+  atualizarTempo(raiz);
   montarPrevisao(raiz);
   // Vindo da temperatura do início (#/avisos/previsao), desce até à previsão, depois de a
   // app pôr o ecrã no topo. O endereço volta a #/avisos para não descer de novo a cada atualização.
@@ -777,7 +843,9 @@ function avisosEcra() {
         <p class="obtido"><span class="${classeVivo(fonteAvisos)}" aria-hidden="true"></span><span data-obtido>${textoObtido(fonteAvisos)}</span></p>
         ${dados && (todos.length || agora - dados.obtido <= RECENTE) ? linhaDoTempo(todos, agora) : ''}
         ${corpo}
+        ${blocoRisco()}
         ${corpoPrevisao(agora)}
+        ${corpoTabelas()}
         <p class="meta">Fonte: <a href="${SITE_AVISOS}" target="_blank" rel="noopener">IPMA – Instituto Português do Mar e da Atmosfera</a>. Os avisos são para todo o distrito de Leiria; a previsão é para a cidade de Leiria.</p>`,
     }),
     montar: montarAvisos,
@@ -996,6 +1064,22 @@ export function resolver(nome, sub) {
       theme: AZUL,
       html: pagina({ titulo: 'Pontos de encontro', corpo: corpoEncontro(), editar: 'pontos', grupo: 'plano', aba: 'encontro' }),
       montar: montarEncontro,
+    };
+  }
+  if (nome === 'mapa') {
+    return {
+      title: 'Mapa da freguesia',
+      theme: AZUL,
+      html: pagina({ titulo: 'Mapa da freguesia', corpo: corpoMapaFreguesia(), editar: 'pontos', largo: true }),
+      montar: montarMapaFreguesia,
+    };
+  }
+  if (nome === 'sepna') {
+    return {
+      title: 'SOS Ambiente e Território',
+      theme: AZUL,
+      html: pagina({ titulo: 'SOS Ambiente e Território', corpo: corpoSepna(), editar: 'textos', voltar: '#/contactos', voltarTxt: 'Contactos úteis' }),
+      montar: montarSepna,
     };
   }
   if (nome === 'avisar') {

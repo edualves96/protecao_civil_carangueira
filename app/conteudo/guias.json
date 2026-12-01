@@ -975,5 +975,337 @@
         ]
       }
     ]
+  },
+  "socorro-rcp": {
+    "revisto": true,
+    "fonte": "Com base nas recomendações do INEM e do Conselho Europeu de Ressuscitação.",
+    "primeiro": {
+      "titulo": "Se alguém não responde e não respira normalmente",
+      "passos": [
+        {
+          "fig": "ligar",
+          "t": "Ligue 112 e ponha em alta voz.",
+          "d": "Diga que a pessoa não respira. O 112 ajuda-o a fazer as compressões."
+        },
+        {
+          "fig": "compressoes",
+          "t": "Carregue com força e depressa no centro do peito.",
+          "d": "Com as duas mãos e os braços esticados: 5 a 6 cm de fundo, 100 a 120 vezes por minuto."
+        },
+        {
+          "fig": "dae",
+          "t": "Peça um desfibrilhador (DAE).",
+          "d": "Ligue-o e faça o que ele diz. Não pare as compressões até ele pedir."
+        },
+        {
+          "fig": "vizinho",
+          "t": "Não pare até chegar ajuda.",
+          "d": "Se houver mais alguém, troquem a cada 2 minutos, sem parar as compressões."
+        }
+      ]
+    },
+    "se": {
+      "titulo": "E se…",
+      "passos": [
+        {
+          "fig": "compressoes",
+          "q": "Não sabe fazer respiração boca a boca?",
+          "t": "Faça só compressões.",
+          "d": "Sem parar. É o que mais ajuda até chegar a ajuda."
+        },
+        {
+          "fig": "lado",
+          "q": "A pessoa voltou a respirar normalmente?",
+          "t": "Ponha-a deitada de lado e vigie.",
+          "d": "Se voltar a deixar de respirar, recomece as compressões."
+        }
+      ]
+    },
+    "mais": [
+      {
+        "titulo": "Para estar preparado",
+        "passos": [
+          {
+            "destaque": "Faça um curso de suporte básico de vida",
+            "detalhe": "com os bombeiros ou a Cruz Vermelha. Bastam algumas horas."
+          },
+          {
+            "destaque": "Saiba onde há um desfibrilhador (DAE)",
+            "detalhe": "perto de casa, da escola e do trabalho."
+          }
+        ]
+      }
+    ]
+  },
+  "socorro-inconsciente": {
+    "revisto": true,
+    "fonte": "Com base nas recomendações do INEM e do Conselho Europeu de Ressuscitação.",
+    "primeiro": {
+      "titulo": "Se alguém não responde, mas respira normalmente",
+      "passos": [
+        {
+          "fig": "ligar",
+          "t": "Ligue 112.",
+          "d": "Diga que a pessoa não responde, mas respira."
+        },
+        {
+          "fig": "lado",
+          "t": "Ponha a pessoa deitada de lado.",
+          "d": "Com a cabeça inclinada para trás e o joelho de cima dobrado, para não rolar."
+        },
+        {
+          "fig": "lado",
+          "t": "Vigie a respiração até chegar ajuda.",
+          "d": "Se deixar de respirar normalmente, comece as compressões no peito."
+        }
+      ]
+    },
+    "se": {
+      "titulo": "E se…",
+      "passos": [
+        {
+          "fig": "imobilizar",
+          "q": "Pode ter caído ou batido com a cabeça?",
+          "t": "Mexa-a o menos possível.",
+          "d": "Ponha-a de lado só se for preciso, por exemplo se vomitar."
+        },
+        {
+          "fig": "tonturas",
+          "q": "Desmaiou, mas já acordou?",
+          "t": "Deixe-a ficar deitada um pouco.",
+          "d": "Depois, ajude-a a levantar-se devagar. Se voltar a desmaiar, ligue 112."
+        }
+      ]
+    },
+    "mais": [
+      {
+        "titulo": "Depois",
+        "passos": [
+          {
+            "destaque": "Fique com a pessoa",
+            "detalhe": "até a ajuda chegar e mantenha-a quente."
+          }
+        ]
+      }
+    ]
+  },
+  "socorro-engasgamento": {
+    "revisto": true,
+    "fonte": "Com base nas recomendações do INEM e do Conselho Europeu de Ressuscitação.",
+    "primeiro": {
+      "titulo": "Se alguém se engasgar e não consegue tossir nem falar",
+      "passos": [
+        {
+          "fig": "costas",
+          "t": "Dê 5 pancadas fortes nas costas.",
+          "d": "Incline a pessoa para a frente e bata entre as omoplatas com a base da mão."
+        },
+        {
+          "fig": "abdominal",
+          "t": "Se não sair, faça 5 compressões na barriga.",
+          "d": "Por trás, com o punho acima do umbigo, puxe com força para dentro e para cima."
+        },
+        {
+          "fig": "ligar",
+          "t": "Alterne até sair e ligue 112.",
+          "d": "5 pancadas, 5 compressões. Se a pessoa desmaiar, comece as compressões no peito."
+        }
+      ]
+    },
+    "se": {
+      "titulo": "E se…",
+      "passos": [
+        {
+          "fig": "vizinho",
+          "q": "A pessoa ainda consegue tossir ou falar?",
+          "t": "Deixe-a tossir com força.",
+          "d": "Não bata nas costas. Fique ao lado e vigie."
+        },
+        {
+          "fig": "ligar",
+          "q": "É um bebé com menos de 1 ano?",
+          "t": "Ligue 112 e siga as indicações.",
+          "d": "Nos bebés, as pancadas e as compressões fazem-se de outra forma."
+        },
+        {
+          "fig": "abdominal",
+          "q": "É uma grávida ou uma pessoa muito forte?",
+          "t": "Faça as compressões no peito, não na barriga.",
+          "d": "Com o punho no meio do peito, puxando para dentro."
+        }
+      ]
+    },
+    "mais": [
+      {
+        "titulo": "Depois",
+        "passos": [
+          {
+            "destaque": "Mesmo que fique bem, vá ao médico",
+            "detalhe": "depois de compressões na barriga: podem magoar por dentro."
+          }
+        ]
+      }
+    ]
+  },
+  "socorro-hemorragia": {
+    "revisto": true,
+    "fonte": "Com base nas recomendações do INEM e do Conselho Europeu de Ressuscitação.",
+    "primeiro": {
+      "titulo": "Se alguém sangra muito",
+      "passos": [
+        {
+          "fig": "ligar",
+          "t": "Ligue 112 e ponha em alta voz.",
+          "d": "Assim fica com as mãos livres."
+        },
+        {
+          "fig": "pressionar",
+          "t": "Carregue com força sobre a ferida.",
+          "d": "Com um pano limpo ou uma compressa. Se não tiver, com a própria mão."
+        },
+        {
+          "fig": "pressionar",
+          "t": "Não pare de carregar.",
+          "d": "Se o pano ficar encharcado, ponha outro por cima, sem tirar o primeiro."
+        },
+        {
+          "fig": "camadas",
+          "t": "Deite a pessoa e mantenha-a quente.",
+          "d": "Uma manta por cima ajuda. Fique com ela até chegar ajuda."
+        }
+      ]
+    },
+    "se": {
+      "titulo": "E se…",
+      "passos": [
+        {
+          "fig": "pressionar",
+          "q": "Há um objeto espetado na ferida?",
+          "t": "Não o tire.",
+          "d": "Carregue à volta dele, sem o mexer."
+        },
+        {
+          "fig": "ligar",
+          "q": "O sangue não para, mesmo a carregar?",
+          "t": "Continue a carregar com toda a força.",
+          "d": "E diga-o ao 112: explicam o que fazer a seguir."
+        }
+      ]
+    },
+    "mais": [
+      {
+        "titulo": "Para estar preparado",
+        "passos": [
+          {
+            "destaque": "Tenha compressas e luvas",
+            "detalhe": "no kit de emergência e no carro."
+          }
+        ]
+      }
+    ]
+  },
+  "socorro-queimadura": {
+    "revisto": true,
+    "fonte": "Com base nas recomendações do INEM e do Conselho Europeu de Ressuscitação.",
+    "primeiro": {
+      "titulo": "Se alguém se queimar",
+      "passos": [
+        {
+          "fig": "agua-fria",
+          "t": "Ponha a queimadura debaixo de água fria a correr.",
+          "d": "Durante 20 minutos. Água da torneira, não gelada e sem gelo."
+        },
+        {
+          "fig": "lavar",
+          "t": "Tire anéis, relógios e roupa da zona queimada.",
+          "d": "Antes que inche. Se a roupa estiver colada à pele, não a puxe."
+        },
+        {
+          "fig": "pano",
+          "t": "Cubra com película aderente ou um pano limpo.",
+          "d": "Sem apertar. Não ponha pomadas, manteiga, pasta de dentes nem gelo."
+        }
+      ]
+    },
+    "se": {
+      "titulo": "E se…",
+      "passos": [
+        {
+          "fig": "ligar",
+          "q": "É grande, ou na cara, nas mãos ou nas partes íntimas?",
+          "t": "Ligue 112.",
+          "d": "Também se for numa criança ou numa pessoa mais velha, ou se foi por eletricidade."
+        },
+        {
+          "fig": "agua-fria",
+          "q": "Foi um produto químico?",
+          "t": "Lave com muita água durante muito tempo.",
+          "d": "Tire a roupa com o produto e ligue para o Centro de Informação Antivenenos: 800 250 250."
+        }
+      ]
+    },
+    "mais": [
+      {
+        "titulo": "Depois",
+        "passos": [
+          {
+            "destaque": "Não rebente as bolhas",
+            "detalhe": "e vá ao centro de saúde se a queimadura for maior do que a palma da mão."
+          }
+        ]
+      }
+    ]
+  },
+  "socorro-fratura": {
+    "revisto": true,
+    "fonte": "Com base nas recomendações do INEM e do Conselho Europeu de Ressuscitação.",
+    "primeiro": {
+      "titulo": "Se suspeitar de um osso partido ou de uma entorse",
+      "passos": [
+        {
+          "fig": "imobilizar",
+          "t": "Não mexa na zona magoada.",
+          "d": "Deixe-a como está. Não tente endireitar o osso."
+        },
+        {
+          "fig": "imobilizar",
+          "t": "Imobilize com o que tiver.",
+          "d": "Uma tala de cartão ou de madeira, presa com ligaduras acima e abaixo, sem apertar."
+        },
+        {
+          "fig": "pano",
+          "t": "Ponha frio por cima, embrulhado num pano.",
+          "d": "Nunca gelo direto na pele. No máximo 20 minutos de cada vez."
+        }
+      ]
+    },
+    "se": {
+      "titulo": "E se…",
+      "passos": [
+        {
+          "fig": "ligar",
+          "q": "O osso está à vista ou a zona está muito torta?",
+          "t": "Ligue 112.",
+          "d": "Cubra a ferida com um pano limpo, sem carregar no osso."
+        },
+        {
+          "fig": "ligar",
+          "q": "Pode ter magoado o pescoço ou as costas?",
+          "t": "Não mexa a pessoa e ligue 112.",
+          "d": "Mantenha-a quieta, a não ser que haja perigo no local, como fogo ou trânsito."
+        }
+      ]
+    },
+    "mais": [
+      {
+        "titulo": "Depois",
+        "passos": [
+          {
+            "destaque": "Vá ao centro de saúde ou às urgências",
+            "detalhe": "para fazer um raio-X, mesmo que doa pouco."
+          }
+        ]
+      }
+    ]
   }
 }

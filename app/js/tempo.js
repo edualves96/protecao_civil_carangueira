@@ -1,25 +1,41 @@
-// Previsão do tempo (IPMA, Leiria): a temperatura de hoje no início e, na página dos avisos,
+// Previsão do tempo: a temperatura de hoje no início e, na página dos avisos,
 // um cartão por dia. Cada cartão tem uma régua das horas: ao deslizar a nuvem, mostra a
 // temperatura, o tempo e a chuva dessa hora, e o fundo do cartão muda com o tempo
 // (sol, nuvens, chuva, trovoada, nevoeiro, neve; de noite, lua e estrelas).
+// Fonte: o Open-Meteo para Caranguejeira (meteo.js); se faltar, o IPMA para Leiria.
 
 import { icon, NUVEM } from './icons.js';
+import { esc } from './conteudo.js';
 import {
   previsao as fontePrevisao, horas as fonteHoras, previsaoDias, previsaoHoje, horasDoDia, graus, textoObtido,
 } from './ipma.js';
+import { meteoValido, diasMeteo, horasMeteo, meteoObtido, SITE_OPEN_METEO } from './meteo.js';
+import { nivel, mostrarLinha } from './tabelas.js';
 
 const grausDitos = (t) => (t === null ? 'sem valor' : `${Math.round(t)} graus`);
 const pct = (v) => `${Math.round(v)}%`;
 // Nome da cena (classe do cartão) a partir do ícone do tempo.
 const cenaDe = (icone) => ({ snow: 'neve', lua: 'sol', luanuvem: 'solnuvem' }[icone] || icone);
+const mm = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')} mm`;
+
+// A fonte da previsão: Caranguejeira (Open-Meteo) quando há dados recentes; senão Leiria (IPMA).
+const eMeteo = () => meteoValido();
+const diasPrev = (agora) => (eMeteo() ? diasMeteo(agora) : previsaoDias(fontePrevisao.guardado(), agora));
+const horasPrev = (data) => (eMeteo() ? horasMeteo(data) : horasDoDia(fonteHoras.guardado(), data));
+const hojePrev = (agora = Date.now()) => {
+  if (!eMeteo()) return previsaoHoje(fontePrevisao.guardado(), agora);
+  const d = diasMeteo(agora, 1)[0];
+  return d && d.dias === 0 ? d : null;
+};
+const ONDE = () => (eMeteo() ? 'em Caranguejeira' : 'em Leiria');
 
 /* ---------- Início: temperatura de hoje ---------- */
 
 export function tempoHoje() {
-  const d = previsaoHoje(fontePrevisao.guardado());
+  const d = hojePrev();
   if (!d) return '';
   const chuva = d.chuva !== null ? `, probabilidade de chuva de ${pct(d.chuva)}` : '';
-  const rotulo = `Hoje em Leiria: ${d.texto.toLowerCase()}, máxima de ${grausDitos(d.max)}, mínima de ${grausDitos(d.min)}${chuva}. Ver a previsão dos próximos dias.`;
+  const rotulo = `Hoje ${ONDE()}: ${d.texto.toLowerCase()}, máxima de ${grausDitos(d.max)}, mínima de ${grausDitos(d.min)}${chuva}. Ver a previsão dos próximos dias.`;
   return `
     <a class="hoje" href="#/avisos/previsao" aria-label="${rotulo}">
       ${icon(d.icone, 'i hoje-ic')}
@@ -34,10 +50,10 @@ export function tempoHoje() {
 // Versão grande, para quando o topo do início está calmo (sem avisos nem incêndios perto):
 // o tempo de hoje passa a ser o destaque.
 export function tempoDestaque() {
-  const d = previsaoHoje(fontePrevisao.guardado());
+  const d = hojePrev();
   if (!d) return '';
   const chuva = d.chuva !== null ? `, probabilidade de chuva de ${pct(d.chuva)}` : '';
-  const rotulo = `Hoje em Leiria: ${d.texto.toLowerCase()}, máxima de ${grausDitos(d.max)}, mínima de ${grausDitos(d.min)}${chuva}. Ver a previsão dos próximos dias.`;
+  const rotulo = `Hoje ${ONDE()}: ${d.texto.toLowerCase()}, máxima de ${grausDitos(d.max)}, mínima de ${grausDitos(d.min)}${chuva}. Ver a previsão dos próximos dias.`;
   return `
     <a class="td" href="#/avisos/previsao" aria-label="${rotulo}">
       ${icon(d.icone, 'i td-ic')}
@@ -103,12 +119,14 @@ function regua(d, lista, agora) {
       </div>
       <input class="horas-r" type="range" min="0" max="${lista.length - 1}" step="1" value="${horaInicial(lista, agora)}" aria-label="Hora do dia, ${d.nome.toLowerCase()}">
       <div class="horas-eixo" aria-hidden="true">${marcas}</div>
+      <p class="horas-info" data-info></p>
     </div>`;
 }
 
-function cartao(d, horasDados, agora) {
-  const lista = horasDoDia(horasDados, d.data);
-  const extra = [d.chuva !== null ? `Chuva ${pct(d.chuva)}` : '', d.vento].filter(Boolean);
+function cartao(d, agora) {
+  const lista = horasPrev(d.data);
+  const chuvaDia = d.chuva !== null ? `Chuva ${pct(d.chuva)}${d.mm > 0 ? `, ${mm(d.mm)}` : ''}` : '';
+  const extra = [chuvaDia, d.vento].filter(Boolean);
   // O cartão já nasce com o fundo da hora que a régua mostra primeiro (sem mudar ao abrir).
   const h = lista.length > 1 ? lista[horaInicial(lista, agora)] : null;
   const classe = h ? `cena-${cenaDe(h.icone)}${h.noite ? ' noite' : ''}` : `cena-${cenaDe(d.icone)}`;
@@ -126,32 +144,54 @@ function cartao(d, horasDados, agora) {
 }
 
 export function corpoPrevisao(agora = Date.now()) {
-  const dias = previsaoDias(fontePrevisao.guardado(), agora);
-  const horasDados = fonteHoras.guardado();
+  const dias = diasPrev(agora);
+  const meteo = eMeteo();
   const corpo = dias.length
     ? `<p class="nota">Deslize a nuvem para ver cada hora.</p>
-       <ul class="dias">${dias.map((d) => cartao(d, horasDados, agora)).join('')}</ul>
-       <p class="obtido">${textoObtido(fontePrevisao)}</p>`
+       <ul class="dias">${dias.map((d) => cartao(d, agora)).join('')}</ul>
+       <p class="obtido">${meteo ? meteoObtido() : textoObtido(fontePrevisao)}</p>`
     : `<p class="nota">${fontePrevisao.falhou() ? 'Sem ligação ao IPMA. A previsão aparece quando houver internet e fica guardada para ver sem rede.' : 'A obter a previsão do IPMA…'}</p>`;
   return `
     <section class="guia-sec" aria-labelledby="prev-t">
       <h2 class="sh" id="prev-t">Previsão do tempo</h2>
-      <p class="nota">Para Leiria, a localidade do IPMA mais perto de Caranguejeira.</p>
+      <p class="nota">${meteo
+    ? `Para Caranguejeira, calculada pelo <a href="${SITE_OPEN_METEO}" target="_blank" rel="noopener">Open-Meteo.com</a> a partir de modelos meteorológicos. Os avisos são do IPMA.`
+    : 'Para Leiria, a localidade do IPMA mais perto de Caranguejeira.'}</p>
       ${corpo}
     </section>`;
 }
 
 export function montarPrevisao(raiz) {
-  const horasDados = fonteHoras.guardado();
   raiz.querySelectorAll('[data-horas]').forEach((zona) => {
-    const lista = horasDoDia(horasDados, zona.dataset.horas);
+    const lista = horasPrev(zona.dataset.horas);
     if (lista.length < 2) return;
     const cartaoEl = zona.closest('.dia');
     const r = zona.querySelector('input');
     const bolha = zona.querySelector('[data-bolha]');
     const ponto = zona.querySelector('[data-ponto]');
     const faixa = zona.querySelector('.horas-faixa');
+    const info = zona.querySelector('[data-info]');
     const c = curva(lista);
+
+    // Por baixo da régua: a chuva (em mm) e o vento dessa hora, pelo nível das tabelas.
+    // A partir de chuva forte ou rajadas fortes, mostra os cuidados a ter.
+    const mostrarInfo = (h) => {
+      const chuva = nivel('chuva', h.mm);
+      const vento = h.rajada >= 30 ? nivel('vento', h.rajada) : null;
+      const partes = [
+        chuva ? `${chuva.nome} (${mm(h.mm)} nesta hora)` : '',
+        vento ? `${vento.nome} (${Math.round(h.rajada)} km/h)` : '',
+      ].filter(Boolean);
+      const forte = [chuva && chuva.i >= 2 ? chuva : null, vento && vento.i >= 3 ? vento : null].filter(Boolean)[0];
+      info.classList.toggle('forte', Boolean(forte));
+      info.innerHTML = partes.join(' · ')
+        + (forte?.cuidados ? `<span class="horas-cuidado">${esc(forte.cuidados)}</span>` : '')
+        + (forte?.ancora ? `<button type="button" class="horas-tab" data-ancora="${forte.ancora}">O que fazer</button>` : '');
+    };
+    info.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-ancora]');
+      if (b) mostrarLinha(raiz, b.dataset.ancora);
+    });
 
     const mostrar = () => {
       const i = Number(r.value);
@@ -168,6 +208,7 @@ export function montarPrevisao(raiz) {
       ponto.style.top = `${(c.y(h.temp) / 30) * faixa.clientHeight}px`;
       cartaoEl.className = `dia cena-${cenaDe(h.icone)}${h.noite ? ' noite' : ''}`;
       r.setAttribute('aria-valuetext', `${h.hora}: ${grausDitos(h.temp)}, ${h.texto.toLowerCase()}${h.chuva !== null ? `, ${pct(h.chuva)} de probabilidade de chuva` : ''}`);
+      mostrarInfo(h);
     };
     r.addEventListener('input', mostrar);
     new ResizeObserver(mostrar).observe(zona);

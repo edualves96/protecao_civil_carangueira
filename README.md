@@ -107,9 +107,22 @@ already have the app installed.
 
 ## IPMA data
 
-The warnings (Leiria district, area `LRA`), the daily forecast (Leiria, `globalIdLocal` 1100900) and
-recent earthquakes come from the IPMA open data API (<https://api.ipma.pt/>): no key, and the
-browser calls it directly. The hour-by-hour forecast behind the slider on each day comes from the
+The warnings (Leiria district, area `LRA`), the fire risk (Leiria municipality, code 1009), the
+daily forecast (Leiria, `globalIdLocal` 1100900) and recent earthquakes come from the IPMA open
+data API (<https://api.ipma.pt/>): no key, and the browser calls it directly.
+
+The forecast shown first is for Caranguejeira's own coordinates, from Open-Meteo (free for
+non-commercial use; data CC BY 4.0, so the app always names Open-Meteo.com). The publish workflow
+runs `scripts/tempo.mjs` every 10 minutes and publishes `app/dados/tempo.json`. If that file is
+missing or older than 6 hours, the app falls back to the IPMA forecast for Leiria. To test locally:
+`node scripts/tempo.mjs`.
+
+## Content waiting for the unit's review
+
+The wind and fire-risk tables (`app/conteudo/tabelas.json`) are drafts. Each table, and each first
+aid guide (`socorro-*` in `app/conteudo/guias.json`, already published), has a "revisto" box in
+Pages CMS; an unticked one stays hidden from residents. To preview drafts in the real app, add `?rever` to
+the address, for example <https://upcc.pt/?rever#/agir> or <https://upcc.pt/?rever#/avisos>. The hour-by-hour forecast behind the slider on each day comes from the
 feed IPMA's own website uses (`api.ipma.pt/public-data/forecast/aggregate/1100900.json`). It isn't
 documented open data and could change; if it stops working, the day cards still show, without the
 slider. See `app/js/tempo.js`. See `app/js/ipma.js`. The last
@@ -127,6 +140,13 @@ The message links to `https://upcc.pt/#/aqui/LAT_LON_MARGIN_MINUTE_STATE`, which
 in words, on a map and with directions. The location sits after the `#`, which browsers never send
 to the server. The place names come from the reference places in `app/conteudo/pontos.json` (editable
 in Pages CMS), so adding well-known local places there makes the messages more precise.
+
+## Parish map (offline)
+
+`app/mapa/freguesia.json` holds the roads, tracks, water, place names and parish boundary from
+OpenStreetMap (ODbL, always credited "© OpenStreetMap"). The app draws it itself under the online
+map tiles, so maps keep working without internet. To refresh it after OpenStreetMap changes:
+`node scripts/mapa.mjs`, then commit the file.
 
 ## Preview the warning states
 

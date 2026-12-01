@@ -126,6 +126,31 @@ export const previsao = fonte('ipma-previsao', `${API}/forecast/meteorology/citi
     }));
 });
 
+// Risco de incêndio rural de hoje no concelho de Leiria (1 reduzido a 5 máximo), do IPMA.
+const CONCELHO_LEIRIA = '1009';
+export const risco = fonte('ipma-risco', `${API}/forecast/meteorology/rcm/rcm-d0.json`, (json) => {
+  if (!json || !json.local) throw new Error('formato');
+  const nivel = Number(json.local[CONCELHO_LEIRIA]?.data?.rcm);
+  return { data: String(json.dataPrev || '').slice(0, 10), nivel: nivel >= 1 && nivel <= 5 ? nivel : null };
+});
+
+export const NIVEIS_RISCO = [null,
+  { nome: 'Reduzido', cor: '#2E8540' },
+  { nome: 'Moderado', cor: '#F2C200' },
+  { nome: 'Elevado', cor: '#F7941D' },
+  { nome: 'Muito elevado', cor: '#C62828' },
+  { nome: 'Máximo', cor: '#6B1A1A' },
+];
+
+// O risco de hoje, só se a cópia guardada for mesmo de hoje.
+export function riscoHoje(dados, agora = Date.now()) {
+  const r = dados?.lista;
+  if (!r || !r.nivel) return null;
+  const p = partesLisboa(agora);
+  const hoje = `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+  return r.data === hoje ? { nivel: r.nivel, ...NIVEIS_RISCO[r.nivel] } : null;
+}
+
 // Previsão hora a hora (de hora a hora nos 3 primeiros dias, depois de 3 em 3 horas).
 // O IPMA usa estes dados no seu site, mas não fazem parte dos dados abertos documentados:
 // se deixarem de vir, os dias continuam a aparecer, só sem a régua das horas.
@@ -173,7 +198,7 @@ function partesLisboa(ms) {
 
 // As horas dos avisos vêm sem fuso horário. Lemo-las como hora de Portugal
 // continental, como no site do IPMA (a confirmar com o IPMA).
-function horaPortugal(texto) {
+export function horaPortugal(texto) {
   const [data, hora = '00:00'] = String(texto).split('T');
   const [a, m, d] = data.split('-').map(Number);
   const [h, min] = hora.split(':').map(Number);

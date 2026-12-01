@@ -2,7 +2,7 @@
 // Estratégia: rede primeiro (para ter sempre a versão mais recente) e, sem rede, a cópia guardada.
 // Ao publicar uma nova versão, atualize VERSAO para renovar a cópia guardada.
 
-const VERSAO = '0.11.1';
+const VERSAO = '0.13.0';
 const CACHE = `pcc-${VERSAO}`;
 
 const FICHEIROS = [
@@ -30,6 +30,11 @@ const FICHEIROS = [
   'js/ipma.js',
   'js/localizacao.js',
   'js/tempo.js',
+  'js/sepna.js',
+  'js/meteo.js',
+  'js/mapabase.js',
+  'js/mapafreguesia.js',
+  'mapa/freguesia.json',
   'conteudo/kit.json',
   'conteudo/mochila.json',
   'conteudo/carro.json',
@@ -38,6 +43,8 @@ const FICHEIROS = [
   'conteudo/contactos.json',
   'conteudo/guias.json',
   'conteudo/textos.json',
+  'conteudo/tabelas.json',
+  'js/tabelas.js',
   'fonts/atkinson-hyperlegible-latin-400-normal.woff2',
   'fonts/atkinson-hyperlegible-latin-700-normal.woff2',
   'fonts/barlow-semi-condensed-latin-500-normal.woff2',

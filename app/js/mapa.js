@@ -5,6 +5,7 @@
 import { conteudo, esc } from './conteudo.js';
 import { icon } from './icons.js';
 import { lerEncontro, guardarEncontro } from './plano.js';
+import { carregarMapa } from './mapabase.js';
 
 const CENTRO = { lat: 39.7438, lon: -8.7084 }; // Caranguejeira
 const TAM = 256;
@@ -30,9 +31,39 @@ const paraLat = (y, z) => {
   return (180 / Math.PI) * Math.atan(Math.sinh(n));
 };
 
+// Mapa da freguesia guardado na app, desenhado uma vez em píxeis do zoom 16 e depois só
+// deslocado e escalado. Fica por baixo dos mosaicos do OpenStreetMap: vê-se quando estes
+// faltam (sem internet). As linhas têm sempre a mesma espessura no ecrã.
+const Z_BASE = 16;
+function desenharBase(g, m) {
+  const ox = paraX(m.caixa[0], Z_BASE);
+  const oy = paraY(m.caixa[3], Z_BASE);
+  const d = (pts) => `M${pts.map(([lon, lat]) => `${(paraX(lon, Z_BASE) - ox).toFixed(1)} ${(paraY(lat, Z_BASE) - oy).toFixed(1)}`).join('L')}`;
+  const grupos = {};
+  const juntar = (classe, pts) => { if (pts.length > 1) (grupos[classe] ||= []).push(d(pts)); };
+  m.lagos.forEach((x) => juntar('b-lago', x.p));
+  m.agua.forEach((x) => juntar(x.c === 'r' ? 'b-ribeiro' : 'b-rio', x.p));
+  m.estradas.forEach((x) => juntar(`b-e${x.c}`, x.p));
+  m.limite.forEach((p) => juntar('b-limite', p));
+  const caminho = (classe) => (grupos[classe] ? `<path class="${classe}" d="${grupos[classe].join('')}"/>` : '');
+  const orla = (classe) => (grupos[classe] ? `<path class="b-orla ${classe}-orla" d="${grupos[classe].join('')}"/>` : '');
+  const vias = ['b-el', 'b-es', 'b-ep', 'b-ea'];
+  g.innerHTML = ['b-lago', 'b-rio', 'b-ribeiro', 'b-ec'].map(caminho).join('')
+    + vias.map(orla).join('') + vias.map(caminho).join('') + caminho('b-limite');
+  // Caixa do limite da freguesia: [oeste, sul, este, norte].
+  const caixaF = [Infinity, Infinity, -Infinity, -Infinity];
+  m.limite.flat().forEach(([lon, lat]) => {
+    caixaF[0] = Math.min(caixaF[0], lon); caixaF[1] = Math.min(caixaF[1], lat);
+    caixaF[2] = Math.max(caixaF[2], lon); caixaF[3] = Math.max(caixaF[3], lat);
+  });
+  return { x: ox, y: oy, freguesia: caixaF };
+}
+// Espessura das linhas consoante o zoom: com o mapa afastado, as estradas ficam mais finas.
+const espessura = (z) => (z >= 16 ? 1 : z === 15 ? 0.8 : z === 14 ? 0.62 : z === 13 ? 0.48 : 0.38);
+
 const comoChegar = (x) => `https://www.google.com/maps/dir/?api=1&destination=${x.lat.toFixed(6)},${x.lon.toFixed(6)}`;
 
-export function criarMapa(el, { aoTocar = () => {} } = {}) {
+export function criarMapa(el, { aoTocar = () => {}, limitar = false } = {}) {
   const camada = el.querySelector('[data-mosaicos]');
   const marcas = el.querySelector('[data-marcas]');
   let z = ZOOM.inicio;
@@ -42,10 +73,49 @@ export function criarMapa(el, { aoTocar = () => {} } = {}) {
   let pedido = 0;
   const imgs = new Map();
 
+  const NS = 'http://www.w3.org/2000/svg';
+  const base = document.createElementNS(NS, 'svg');
+  base.setAttribute('class', 'mapa-base');
+  base.setAttribute('aria-hidden', 'true');
+  const g = document.createElementNS(NS, 'g');
+  base.append(g);
+  el.insertBefore(base, camada);
+  const nomes = document.createElement('div');
+  nomes.className = 'mapa-nomes';
+  nomes.setAttribute('aria-hidden', 'true');
+  el.insertBefore(nomes, marcas);
+  const aviso = document.createElement('p');
+  aviso.className = 'mapa-sem';
+  aviso.textContent = 'Sem internet: mapa da freguesia guardado na app';
+  el.append(aviso);
+  let origem = null;
+  let lugares = [];
+  let caixa = null;
+  const prontoBase = carregarMapa().then((m) => {
+    if (!m) return null;
+    origem = desenharBase(g, m);
+    caixa = m.caixa;
+    lugares = m.lugares.map((l) => {
+      const span = document.createElement('span');
+      span.className = `mapa-nome nome-${l.t}`;
+      span.textContent = l.n;
+      nomes.append(span);
+      return { ...l, el: span };
+    });
+    el.classList.add('com-base');
+    pedir();
+    return origem;
+  });
+
   const desenhar = () => {
     pedido = 0;
     const w = el.clientWidth;
     const h = el.clientHeight;
+    // No mapa da freguesia, o centro não sai da área do mapa guardado.
+    if (limitar && caixa) {
+      cx = Math.min(paraX(caixa[2], z), Math.max(paraX(caixa[0], z), cx));
+      cy = Math.min(paraY(caixa[1], z), Math.max(paraY(caixa[3], z), cy));
+    }
     const x0 = cx - w / 2;
     const y0 = cy - h / 2;
     const n = 2 ** z;
@@ -61,7 +131,7 @@ export function criarMapa(el, { aoTocar = () => {} } = {}) {
           img.alt = '';
           img.draggable = false;
           img.decoding = 'async';
-          img.onerror = () => el.classList.add('sem-mapa');
+          img.onerror = () => { img.style.visibility = 'hidden'; el.classList.add('sem-mapa'); };
           img.src = MOSAICO(z, ((tx % n) + n) % n, ty);
           imgs.set(chave, img);
           camada.append(img);
@@ -70,6 +140,16 @@ export function criarMapa(el, { aoTocar = () => {} } = {}) {
       }
     }
     imgs.forEach((img, chave) => { if (!usados.has(chave)) { img.remove(); imgs.delete(chave); } });
+    if (origem) {
+      const s = 2 ** (z - Z_BASE);
+      g.setAttribute('transform', `translate(${(origem.x * s - x0).toFixed(1)} ${(origem.y * s - y0).toFixed(1)}) scale(${s})`);
+      el.style.setProperty('--k', espessura(z));
+      lugares.forEach((l) => {
+        const visivel = z >= (l.t === 'town' || l.t === 'village' ? 12 : 14);
+        l.el.hidden = !visivel;
+        if (visivel) l.el.style.transform = `translate(${Math.round(paraX(l.lon, z) - x0)}px, ${Math.round(paraY(l.lat, z) - y0)}px)`;
+      });
+    }
     pinos.forEach((p) => {
       p.el.style.transform = `translate(${Math.round(paraX(p.lon, z) - x0)}px, ${Math.round(paraY(p.lat, z) - y0)}px)`;
     });
@@ -177,6 +257,19 @@ export function criarMapa(el, { aoTocar = () => {} } = {}) {
   return {
     zoom,
     centrar(lat, lon, nz = z) { z = nz; cx = paraX(lon, z); cy = paraY(lat, z); pedir(); },
+    // Mostra a freguesia inteira, com o maior zoom em que cabe.
+    ajustarFreguesia() {
+      return prontoBase.then((o) => {
+        if (!o) return;
+        const [oeste, sul, este, norte] = o.freguesia;
+        let nz = ZOOM.max;
+        while (nz > ZOOM.min && (paraX(este, nz) - paraX(oeste, nz) > el.clientWidth - 16 || paraY(sul, nz) - paraY(norte, nz) > el.clientHeight - 16)) nz -= 1;
+        z = nz;
+        cx = (paraX(oeste, z) + paraX(este, z)) / 2;
+        cy = (paraY(sul, z) + paraY(norte, z)) / 2;
+        pedir();
+      });
+    },
     pinos(lista) {
       marcas.innerHTML = '';
       pinos = lista.map((p) => {

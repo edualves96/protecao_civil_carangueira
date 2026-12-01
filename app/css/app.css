@@ -361,6 +361,20 @@ svg.td-ic { width: 48px; height: 48px; stroke-width: 1.6; }
 .ct-d { display: block; margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--tinta-2); }
 .ct-ic { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--azul); color: #fff; }
 .ct-sos .ct-ic { background: var(--vermelho); }
+/* SOS Ambiente (SEPNA): lista simples com marcas e o botão de ligar logo no topo. */
+.pontos { margin: 8px 0 0; padding-left: 22px; font-size: 16px; line-height: 1.45; }
+.pontos li { padding: 4px 0; }
+.pontos li::marker { color: var(--azul); }
+.sepna-ligar { margin-top: 14px; }
+/* Comunicar online: linhas como as dos contactos, com a seta de sair da app. */
+.ligs { list-style: none; margin: 4px 0 0; padding: 0; }
+.ligs > li { border-bottom: 1px solid var(--linha); }
+.lig { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 0; color: var(--tinta); text-decoration: none; }
+.lig-txt { flex: 1; min-width: 0; }
+.lig-t { display: block; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--azul); }
+.lig-d { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--tinta-2); }
+svg.lig-ic { width: 22px; height: 22px; color: var(--azul); }
+@media (hover: hover) { .lig:hover { background: rgba(11, 87, 164, .04); } }
 
 /* ---------- Avisos do tempo e sismos (dados do IPMA) ---------- */
 .obtido { margin-top: 8px; font-size: 14px; color: var(--tinta-2); }
@@ -851,6 +865,67 @@ svg.td-ic { width: 48px; height: 48px; stroke-width: 1.6; }
 }
 .mapa-off { display: none; position: absolute; left: 12px; right: 70px; bottom: 34px; padding: 10px 12px; border-radius: 10px; background: rgb(255 255 255 / .92); font-size: 14px; }
 .mapa.sem-mapa .mapa-off { display: block; }
+/* Mapa da freguesia guardado na app (mapa.js): por baixo dos mosaicos, à vista sem internet.
+   --k afina a espessura das linhas ao zoom. */
+.mapa.com-base { background: #EEF1EA; }
+.mapa.com-base.sem-mapa .mapa-off { display: none; }
+.mapa-base { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mapa-base path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.mapa-base .b-lago { fill: #A9CDEF; stroke: #7FB0E6; stroke-width: 1px; }
+.b-rio { stroke: #7FB0E6; stroke-width: calc(3px * var(--k, 1)); }
+.b-ribeiro { stroke: #9EC3EB; stroke-width: calc(2px * var(--k, 1)); }
+.b-ec { stroke: #A08868; stroke-width: 1.3px; stroke-dasharray: 4 3; }
+.b-orla { stroke: #B3BAC3; }
+.b-el-orla { stroke-width: calc(5px * var(--k, 1)); }
+.b-el { stroke: #fff; stroke-width: calc(3.5px * var(--k, 1)); }
+.b-es-orla { stroke-width: calc(6.5px * var(--k, 1)); }
+.b-es { stroke: #FFF4CC; stroke-width: calc(5px * var(--k, 1)); }
+.b-ep-orla { stroke-width: calc(8px * var(--k, 1)); stroke: #C9A24A; }
+.b-ep { stroke: #F7D57A; stroke-width: calc(6.5px * var(--k, 1)); }
+.b-ea-orla { stroke-width: calc(9px * var(--k, 1)); stroke: #C27A2E; }
+.b-ea { stroke: #F2A65A; stroke-width: calc(7.5px * var(--k, 1)); }
+.b-limite { stroke: var(--azul); stroke-width: 2px; stroke-dasharray: 7 5; }
+.mapa-nomes { position: absolute; inset: 0; pointer-events: none; }
+.mapa:not(.sem-mapa) .mapa-nomes { display: none; }
+.mapa-nome {
+  position: absolute; top: 0; left: 0; translate: -50% -50%; white-space: nowrap;
+  font-size: 12px; font-weight: 700; color: #3A4656; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff;
+}
+.mapa-nome.nome-village, .mapa-nome.nome-town { font-size: 14px; color: var(--tinta); }
+.mapa-sem {
+  display: none; position: absolute; top: 10px; left: 10px; max-width: calc(100% - 80px); margin: 0; padding: 6px 10px;
+  border-radius: 8px; background: rgb(255 255 255 / .92); font-size: 13px; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / .15);
+}
+.mapa.com-base.sem-mapa .mapa-sem { display: block; }
+
+/* ---------- Mapa da freguesia ---------- */
+.mapa.mapa-freguesia { height: min(62vh, 560px); cursor: grab; }
+.mf-chuva { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #E8F0F8; font-size: 15px; line-height: 1.4; }
+.mf-chuva svg.i { flex: none; width: 26px; height: 26px; color: var(--azul); stroke-width: 1.8; }
+.mf-chuva b { display: block; }
+.mf-chuva.forte { background: #FDEAD2; }
+.mf-chuva.forte svg.i { color: #9A5200; }
+.mf-camadas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.mf-cam {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 2px solid #B9C0C9; border-radius: 999px;
+  background: var(--branco); font-size: 15px; font-weight: 700; color: var(--tinta-2); cursor: pointer;
+}
+.mf-cam svg.i { width: 18px; height: 18px; }
+.mf-cam[aria-pressed="true"] { border-color: var(--azul); background: var(--azul); color: #fff; }
+.mf-cam:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.mf-info { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 12px; background: var(--branco); }
+.mf-t { font-size: 17px; font-weight: 700; }
+.mf-d { margin-top: 2px; font-size: 15px; color: var(--tinta-2); }
+.mf-info .ref-usar { display: inline-grid; margin-top: 10px; }
+.mf-legenda { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--tinta-2); }
+.mf-legenda li { display: flex; align-items: center; gap: 10px; }
+.mf-s { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
+.mf-s svg.i { width: 15px; height: 15px; }
+.mf-s-fogo { background: var(--vermelho); color: #fff; }
+.mf-s-enc { background: var(--laranja-pc); color: #1A1200; font-family: var(--f-titulo); font-weight: 700; font-size: 14px; }
+.mf-s-ref { color: var(--tinta-2); }
+.mf-s-aqui { width: 16px; height: 16px; margin: 0 4px; background: #1A73E8; box-shadow: 0 0 0 4px rgb(26 115 232 / .25); }
+.mf-s-limite { width: 24px; height: 0; border-radius: 0; border-top: 2px dashed var(--azul); }
 .mapa-atr { position: absolute; right: 0; bottom: 0; padding: 3px 8px; background: rgb(255 255 255 / .85); font-size: 12px; color: var(--tinta); }
 .mapa-msg { min-height: 1.4em; margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--verde); }
 .refs { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -965,10 +1040,44 @@ svg.td-ic { width: 48px; height: 48px; stroke-width: 1.6; }
 .horas-r:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; border-radius: 10px; }
 .horas-eixo { position: relative; height: 18px; margin: 0 17px; font-size: 13px; font-weight: 700; }
 .horas-eixo span { position: absolute; top: 0; transform: translateX(-50%); }
+/* Chuva em mm e rajadas da hora escolhida; a partir de "forte", os cuidados a ter. */
+.horas-info { min-height: 1.4em; margin: 6px 0 4px; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.horas-info:empty { min-height: 0; margin: 0; }
+.horas-info.forte { padding: 8px 10px; border-radius: 10px; background: rgb(255 255 255 / .75); color: var(--tinta); }
+.horas-cuidado { display: block; margin-top: 4px; font-weight: 400; }
+.horas-tab { margin-top: 4px; min-height: 36px; font-weight: 700; color: var(--azul); text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .c-chuva path, .c-neve circle, .c-nevoeiro rect { animation: none; }
   .dia, .cena > *, .c-nuvem, .horas-ponto { transition: none; }
 }
+
+/* ---------- Risco de incêndio e tabelas de referência (página dos avisos) ---------- */
+.risco { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 10px; }
+.risco-cor { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--cor); box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / .2); }
+.risco b { font-family: var(--f-titulo); font-size: 26px; line-height: 1; }
+.risco > span:last-child { font-size: 15px; color: var(--tinta-2); }
+.risco-cuidado { margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.tab { border-bottom: 1px solid var(--linha); }
+.tab:first-of-type { margin-top: 8px; border-top: 1px solid var(--linha); }
+.tab-s {
+  display: flex; align-items: center; gap: 10px; min-height: 56px; cursor: pointer; list-style: none;
+  font-family: var(--f-titulo); font-weight: 700; font-size: 20px;
+}
+.tab-s::-webkit-details-marker { display: none; }
+.tab-s .chev { margin-left: auto; width: 20px; height: 20px; color: var(--tinta-2); transform: rotate(90deg); transition: transform .2s; }
+.tab[open] .tab-s .chev { transform: rotate(-90deg); }
+.tab-rever { padding: 2px 8px; border-radius: 6px; background: #FDEAD2; color: #723D00; font-family: var(--f-texto); font-size: 13px; }
+.tab-ls { list-style: none; margin: 0; padding: 0 0 6px; }
+.tab-l { padding: 12px 0; border-top: 1px solid var(--linha); }
+.tab-l.foco { animation: destaque-linha 1.6s ease-out; }
+@keyframes destaque-linha { from { background: rgb(11 87 164 / .12); } }
+.tab-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.tab-v b { font-size: 17px; }
+.tab-v span { font-size: 14px; font-weight: 700; color: var(--tinta-2); }
+.tab-c { margin-top: 6px; font-size: 15px; line-height: 1.45; }
+.tab-r { display: block; font-size: 13px; font-weight: 700; color: var(--tinta-2); }
+.tab-f { padding-bottom: 12px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .tab-l.foco { animation: none; } .tab-s .chev { transition: none; } }
 
 /* ---------- Avisar a família (SMS com a localização) ---------- */
 .av-estado .seg-op-i span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; font-size: 17px; }
@@ -1492,8 +1601,8 @@ svg.td-ic { width: 48px; height: 48px; stroke-width: 1.6; }
 
 /* Computador com ecrã baixo: o menu encolhe por degraus para caber inteiro, sem barra
    de deslizar (no computador usa-se o rato, por isso as linhas podem ser mais baixas).
-   Com 11 itens, só é preciso abaixo de cerca de 900 px de altura. */
-@media (min-width: 900px) and (max-height: 900px) {
+   Com 12 itens, só é preciso abaixo de cerca de 960 px de altura. */
+@media (min-width: 900px) and (max-height: 960px) {
   .dtop { padding-top: calc(20px + var(--safe-t)); }
   .n { min-height: 38px; font-size: 20px; }
   .g { padding-top: 8px; }

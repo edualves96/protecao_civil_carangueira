@@ -531,6 +531,88 @@ const FIGURAS = {
     <rect class="f-branco" x="44" y="46" width="15" height="9" rx="1.5"/>
     <path class="f-l" d="M61 49v3"/>
     ${mov('fx-pulsar', '<rect class="f-fogo" x="46.5" y="48.5" width="3.5" height="4"/>')}`,
+
+  /* Primeiros socorros */
+
+  // Hemorragia: um pano limpo sobre a ferida e a mão a pressionar com força.
+  pressionar: `
+    <path class="f-braco" d="M4 46h46"/>
+    <circle class="f-h" cx="54" cy="46" r="5"/>
+    <circle class="f-fogo" cx="27" cy="43" r="4"/>
+    ${mov('fx-mover', `
+      <rect class="f-pano" x="17" y="34" width="20" height="8" rx="2"/>
+      <path class="f-braco" d="M27 4v22"/>
+      <rect class="f-h" x="18" y="25" width="18" height="8" rx="4"/>`, '--dy:-10px')}
+    ${mov('fx-surgir', '<path class="f-calor" d="M11 30l4 3M43 30l-4 3"/>', '--d:700ms')}`,
+
+  // Queimadura: água corrente fria sobre a pele, durante 20 minutos.
+  'agua-fria': `
+    <path class="f-l" d="M4 10h20v5"/>
+    <rect class="f-branco" x="19" y="14" width="10" height="6" rx="1.5"/>
+    ${mov('fx-baixar', '<rect class="f-agua" x="21.5" y="20" width="5" height="22"/>')}
+    ${mov('fx-chover', '<path class="f-gota" d="M24 30c-2 3-2.5 5 0 5s2-2 0-5z"/>', '--d:300ms')}
+    <path class="f-braco" d="M4 46h40"/>
+    <circle class="f-h" cx="48" cy="46" r="5"/>
+    <circle class="f-branco" cx="50" cy="18" r="10"/>
+    <path class="f-l" d="M50 12v6l4 3"/>
+    <text class="f-num" x="45" y="38">20 min</text>`,
+
+  // Engasgamento: pessoa dobrada para a frente; pancadas com a mão entre as omoplatas.
+  costas: `
+    ${CHAO}
+    <circle class="f-h" cx="44" cy="24" r="4.5"/>
+    <path class="f-p" d="M40 28l-14 10M37 30l6 8M32 34l4 9"/>
+    <path class="f-p" d="M26 38l2 19M26 38l-6 19"/>
+    ${mov('fx-mover', '<path class="f-braco" d="M14 8l17 17"/>', '--dx:-8px;--dy:-8px')}
+    ${mov('fx-surgir', '<path class="f-calor" d="M27 16l-1-5M34 19l3-4"/>', '--d:600ms')}
+    <text class="f-num" x="10" y="44">5×</text>`,
+
+  // Engasgamento: por trás da pessoa, os braços à volta da barriga, a puxar para dentro e para cima.
+  abdominal: `
+    ${CHAO}
+    <circle class="f-h" cx="24" cy="15" r="4.5"/>
+    <path class="f-p" d="M24 21v15M24 36l-4 21M24 36l4 21M24 25l-6 9"/>
+    <circle class="f-h" cx="40" cy="12" r="4.5"/>
+    <path class="f-p" d="M40 18l1 17M41 35l-2 22M41 35l5 22"/>
+    <path class="f-braco" d="M39 23l-9 6h-6"/>
+    <circle class="f-h" cx="23" cy="29" r="3.5"/>
+    ${mov('fx-surgir', '<path class="f-seta-azul" d="M10 36c2-6 6-8 10-8M16 25l4 3-4 3"/>', '--d:500ms')}
+    <text class="f-num" x="54" y="44">5×</text>`,
+
+  // Não respira: compressões no centro do peito, com os braços esticados.
+  compressoes: `
+    ${CHAO}
+    <circle class="f-h" cx="9" cy="50" r="4.5"/>
+    <path class="f-p" d="M14 51h34"/>
+    <path class="f-p" d="M36 36l4 20h13"/>
+    ${mov('fx-mover', `
+      <circle class="f-h" cx="31" cy="15" r="4.5"/>
+      <path class="f-p" d="M31 21l5 15M32 24l-3 21"/>
+      <path class="f-dedo" d="M24 46h10"/>`, '--dy:-5px')}
+    ${mov('fx-pulsar', '<path class="f-fogo" d="M54 12c-2-3-7-2-7 2 0 3 4 5 7 8 3-3 7-5 7-8 0-4-5-5-7-2z"/>', '--d:400ms')}`,
+
+  // Desfibrilhador automático (DAE): ligue-o e siga o que ele diz.
+  dae: `
+    <rect class="f-branco" x="10" y="12" width="44" height="38" rx="5"/>
+    <path class="f-l" d="M24 12V7h16v5"/>
+    ${mov('fx-pulsar', '<path class="f-fogo" d="M32 26c-3-4-10-3-10 3 0 4 6 7 10 11 4-4 10-7 10-11 0-6-7-7-10-3z"/>')}
+    <path class="f-fogo2" d="M33 27l-4 6h4l-2 6 6-8h-4l2-4z"/>
+    <path class="f-l" d="M16 50v6M48 50v6"/>`,
+
+  // Inconsciente mas respira: deitada de lado, a cabeça para trás e o joelho de cima dobrado.
+  lado: `
+    ${CHAO}
+    <circle class="f-h" cx="11" cy="50" r="4.5"/>
+    <path class="f-p" d="M16 51h21M37 51l15 5M37 51l8-9 7 10M20 51l-6 5"/>
+    ${mov('fx-ondas', '<path class="f-onda" d="M8 40c2-2 5-2 7 0"/><path class="f-onda f-onda2" d="M5 35c4-4 9-4 13 0"/>')}`,
+
+  // Fratura: não mexer; imobilizar na posição em que está, com uma tala e ligaduras.
+  imobilizar: `
+    ${CHAO}
+    <path class="f-braco" d="M6 44h48"/>
+    <path class="f-pau" d="M8 50h44"/>
+    ${mov('fx-surgir', '<rect class="f-pano" x="14" y="38" width="6" height="15" rx="1.5"/><rect class="f-pano" x="40" y="38" width="6" height="15" rx="1.5"/>', '--d:300ms')}
+    <path class="f-tremor" d="M30 36l-2 4 3 2-2 4"/>`,
 };
 
 // Os nomes servem para escolher a figura de cada passo na página de edição.

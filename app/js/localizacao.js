@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { quando, hora } from './ipma.js';
 import { lerPlano, lerEncontro } from './plano.js';
 import { criarMapa } from './mapa.js';
+import { carregarMapa, mapaCarregado } from './mapabase.js';
 
 const CENTRO = { lat: 39.7438, lon: -8.7084 }; // Caranguejeira
 const SITE = 'https://upcc.pt/';
@@ -36,11 +37,13 @@ const valido = (x) => x && Number.isFinite(x.lat) && Number.isFinite(x.lon);
 const margemTxt = (m) => (m < 1000 ? `margem de ${Math.max(10, Math.round(m / 10) * 10)} m` : `posição aproximada, margem de ${metros(m)}`);
 
 // "Perto de: Junta de Freguesia de Caranguejeira (300 m a norte)". Usa os locais de
-// referência (conteudo/pontos.json) e os pontos de encontro deste telemóvel.
+// referência (conteudo/pontos.json), os pontos de encontro deste telemóvel e os nomes dos
+// lugares do mapa da freguesia guardado na app (por exemplo "Perto de: Cardosos").
 // `seus`: quem recebe vê "o seu ponto de encontro 1", porque os pontos são os do seu telemóvel.
 export function ondeFica(pos, { seus = false } = {}) {
   const e = lerEncontro();
   const sitios = (conteudo.pontos?.pontos || []).filter(valido).map((x) => ({ lat: x.lat, lon: x.lon, nome: x.nome }));
+  (mapaCarregado()?.lugares || []).forEach((l) => sitios.push({ lat: l.lat, lon: l.lon, nome: l.n }));
   [['perto', 1], ['longe', 2]].forEach(([id, n]) => {
     const x = e[id];
     if (!valido(x)) return;
@@ -165,6 +168,7 @@ export function corpoAvisar() {
 export function montarAvisar(raiz) {
   const zona = raiz.querySelector('[data-avisar]');
   if (!zona) return;
+  carregarMapa(); // os nomes dos lugares, para dizer onde está sem internet
   const caixa = zona.querySelector('[data-msg]');
   const repor = zona.querySelector('[data-repor]');
   const gpsTxt = zona.querySelector('[data-gps-txt]');
@@ -291,6 +295,11 @@ export function montarAqui(raiz, sub) {
   const zona = raiz.querySelector('[data-aqui]');
   const x = lerLigacao(sub);
   if (!zona || !x) return;
+  // Com os nomes dos lugares carregados, o sítio em palavras fica mais preciso.
+  carregarMapa().then((m) => {
+    const onde = zona.querySelector('.aqui-onde');
+    if (m && onde) onde.textContent = ondeFica(x, { seus: true });
+  });
   const msg = zona.querySelector('[data-aqui-msg]');
   const mapa = criarMapa(zona.querySelector('[data-mapa]'));
   let eu = null;

@@ -1,0 +1,128 @@
+{
+  "intro": "O que costuma acontecer com cada nível de chuva, vento e risco de incêndio, e os cuidados a ter.",
+  "tabelas": [
+    {
+      "id": "chuva",
+      "titulo": "Chuva",
+      "revisto": true,
+      "colunas": ["Quantidade de chuva", "Nível", "O que pode acontecer", "Cuidados a ter"],
+      "fonte": "Unidade Local de Proteção Civil de Caranguejeira. Os níveis de aviso seguem os critérios do IPMA.",
+      "linhas": [
+        {
+          "valor": "Até 2,5 mm por hora",
+          "nivel": "Chuva fraca",
+          "consequencias": "O solo absorve a água sem dificuldade. Não há perturbações importantes na circulação nem nas infraestruturas.",
+          "cuidados": "Verifique regularmente o estado das caleiras, ralos e sarjetas. Mantenha a atenção normal na condução."
+        },
+        {
+          "valor": "2,5 a 10 mm por hora",
+          "nivel": "Chuva moderada",
+          "consequencias": "O piso fica escorregadio e a visibilidade diminui um pouco. Podem formar-se pequenas poças nas zonas com pior drenagem.",
+          "cuidados": "Reduza a velocidade, aumente a distância de segurança e ligue os médios. Desobstrua os escoadouros das varandas e quintais."
+        },
+        {
+          "valor": "10 a 20 mm por hora (ou 30 a 40 mm em 6 horas)",
+          "nivel": "Chuva forte (aviso amarelo)",
+          "consequencias": "A drenagem começa a saturar e formam-se lençóis de água nas estradas. Há risco de alagamentos em zonas baixas e caves.",
+          "cuidados": "Evite estacionar junto a ribeiras ou em zonas que costumam inundar. Redobre os cuidados na estrada para evitar a aquaplanagem."
+        },
+        {
+          "valor": "20 a 40 mm por hora (ou 40 a 60 mm em 6 horas)",
+          "nivel": "Chuva muito forte (aviso laranja)",
+          "consequencias": "Inundações rápidas, enxurradas e galgamento de linhas de água. Aumenta o risco de deslizamentos de terras e de queda de árvores.",
+          "cuidados": "Evite deslocações desnecessárias. Nunca atravesse ruas alagadas, a pé ou de carro. Proteja os bens das caves e dos pisos térreos."
+        },
+        {
+          "valor": "Mais de 40 mm por hora (ou mais de 60 mm em 6 horas)",
+          "nivel": "Chuva extrema (aviso vermelho)",
+          "consequencias": "Cheias graves, derrocadas em encostas, estradas cortadas e falhas de energia ou de comunicações. Risco elevado para a segurança de pessoas e bens.",
+          "cuidados": "Fique num local seguro e elevado. Siga rigorosamente as indicações da Proteção Civil e tenha o kit de emergência à mão."
+        }
+      ]
+    },
+    {
+      "id": "vento",
+      "titulo": "Vento",
+      "revisto": false,
+      "colunas": ["Rajadas", "Nível", "O que pode acontecer", "Cuidados a ter"],
+      "fonte": "Rascunho para a Unidade Local de Proteção Civil rever. Os níveis de aviso seguem os critérios do IPMA para o vento.",
+      "linhas": [
+        {
+          "valor": "Até 30 km/h",
+          "nivel": "Vento fraco a moderado",
+          "consequencias": "Sem efeitos relevantes.",
+          "cuidados": "Atenção normal."
+        },
+        {
+          "valor": "30 a 50 km/h",
+          "nivel": "Vento moderado a forte",
+          "consequencias": "Os ramos mais finos agitam-se e os objetos leves podem voar.",
+          "cuidados": "Prenda vasos, toldos e objetos soltos nas varandas e quintais."
+        },
+        {
+          "valor": "50 a 70 km/h",
+          "nivel": "Vento forte",
+          "consequencias": "Partem-se ramos e custa andar contra o vento. Carrinhas, reboques e motas sentem as rajadas.",
+          "cuidados": "Não estacione debaixo de árvores. Cuidado ao conduzir em zonas expostas. Adie trabalhos em telhados e escadas."
+        },
+        {
+          "valor": "70 a 90 km/h",
+          "nivel": "Rajadas fortes (aviso amarelo)",
+          "consequencias": "Queda de árvores e ramos, danos ligeiros em telhados e estruturas leves e cortes de energia pontuais.",
+          "cuidados": "Afaste-se de árvores, andaimes e estruturas instáveis. Prenda o que possa voar. Evite caminhos florestais."
+        },
+        {
+          "valor": "90 a 130 km/h",
+          "nivel": "Rajadas muito fortes (aviso laranja)",
+          "consequencias": "Árvores arrancadas, telhados danificados, cabos elétricos caídos e estradas cortadas.",
+          "cuidados": "Evite sair. Não se abrigue debaixo de árvores. Afaste-se de cabos caídos e ligue para a E-REDES (800 506 506)."
+        },
+        {
+          "valor": "Mais de 130 km/h",
+          "nivel": "Rajadas extremas (aviso vermelho)",
+          "consequencias": "Danos graves em edifícios e queda generalizada de árvores e postes. Risco elevado para as pessoas.",
+          "cuidados": "Fique em casa, longe das janelas. Siga as indicações da Proteção Civil."
+        }
+      ]
+    },
+    {
+      "id": "incendio",
+      "titulo": "Risco de incêndio rural",
+      "revisto": false,
+      "colunas": ["Risco do IPMA", "Nível", "O que pode acontecer", "Cuidados a ter"],
+      "fonte": "Rascunho para a Unidade Local de Proteção Civil rever. Os níveis são os do risco de incêndio rural calculado pelo IPMA para cada concelho.",
+      "linhas": [
+        {
+          "valor": "1 de 5",
+          "nivel": "Reduzido",
+          "consequencias": "Um fogo começa com dificuldade e espalha-se devagar.",
+          "cuidados": "Cuidados normais. Uma queima só com registo e com água por perto."
+        },
+        {
+          "valor": "2 de 5",
+          "nivel": "Moderado",
+          "consequencias": "Um fogo pode começar com facilidade em erva e mato secos.",
+          "cuidados": "Não deixe queimas ou fogueiras sem vigilância e tenha água por perto."
+        },
+        {
+          "valor": "3 de 5",
+          "nivel": "Elevado",
+          "consequencias": "Os fogos começam facilmente e espalham-se depressa.",
+          "cuidados": "Adie as queimas. Evite usar no mato máquinas que façam faíscas."
+        },
+        {
+          "valor": "4 de 5",
+          "nivel": "Muito elevado",
+          "consequencias": "Os fogos são difíceis de controlar.",
+          "cuidados": "Queimas e queimadas não são permitidas. Não use fogo em espaços rurais e esteja atento a fumo."
+        },
+        {
+          "valor": "5 de 5",
+          "nivel": "Máximo",
+          "consequencias": "Qualquer fogo pode ficar fora de controlo em poucos minutos.",
+          "cuidados": "Queimas e queimadas não são permitidas. Evite tudo o que possa fazer faíscas no mato. Se vir fumo, ligue 112."
+        }
+      ]
+    }
+  ]
+}

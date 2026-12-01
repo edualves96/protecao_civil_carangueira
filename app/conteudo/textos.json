@@ -19,5 +19,19 @@
         "texto": "Os avisos do tempo e os sismos são do IPMA – Instituto Português do Mar e da Atmosfera. A app guarda a última consulta para a poder mostrar sem rede. Os guias \"O que fazer se…\" seguem as recomendações da Autoridade Nacional de Emergência e Proteção Civil (ANEPC)."
       }
     ]
+  },
+  "sepna": {
+    "intro": "O SEPNA é o Serviço de Proteção da Natureza e do Ambiente da GNR. Pela linha SOS Ambiente e Território, recebe a qualquer hora denúncias de crimes e infrações contra o ambiente.",
+    "quando": [
+      "Queimas ou queimadas sem autorização",
+      "Descargas de esgotos, óleos ou químicos em ribeiras, poços ou terrenos",
+      "Lixo, entulho ou sucata deixados em terrenos ou na berma",
+      "Terrenos por limpar à volta de casas e aldeias",
+      "Corte ilegal de árvores ou destruição de zonas protegidas",
+      "Maus-tratos ou abandono de animais"
+    ],
+    "urgente": "Fogo, pessoas em perigo ou um acidente a acontecer agora? Ligue 112.",
+    "telefone": "808 200 520",
+    "formulario": "https://www.gnr.pt/ambiente.aspx"
   }
 }
