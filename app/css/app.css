@@ -1677,6 +1677,7 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
 .btn-sec { width: 100%; margin-top: 10px; border: 2px solid var(--azul); background: transparent; color: var(--azul); }
 .perm-112 { margin-top: 12px; text-align: center; font-size: 15px; color: var(--tinta-2); }
 .perm-112 a { display: inline-block; padding: 8px 0; color: var(--vermelho); font-weight: 700; }
+.perm-nota { margin-top: 14px; text-align: center; font-size: 14px; line-height: 1.45; color: var(--tinta-2); }
 .k { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; vertical-align: bottom; }
 .k svg.i { width: 20px; height: 20px; color: var(--azul); }
 

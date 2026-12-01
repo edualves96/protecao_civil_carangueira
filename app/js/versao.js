@@ -2,9 +2,17 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.15.1';
+export const VERSAO = '0.15.2';
 
 export const NOVIDADES = [
+  {
+    versao: '0.15.2',
+    data: '01/12/2026',
+    itens: [
+      'Na primeira vez que abre a app, ela pergunta se quer receber avisos no telemóvel: basta tocar em "Ativar os avisos". No iPhone, pergunta outra vez quando abrir a app pelo ícone do ecrã principal.',
+      'Se o telemóvel já tinha autorizado as notificações, ficam ligadas sozinhas.',
+    ],
+  },
   {
     versao: '0.15.1',
     data: '01/12/2026',

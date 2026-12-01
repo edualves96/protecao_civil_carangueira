@@ -62,7 +62,8 @@ function escolher(valor) {
   fn?.(valor);
 }
 
-function perguntar(html, fn, { bloquear = false } = {}) {
+// Também usada por notificacoes.js (pergunta se quer receber avisos).
+export function perguntar(html, fn, { bloquear = false } = {}) {
   const d = criarFolha();
   if (d.open) return;
   d.innerHTML = html;
@@ -107,10 +108,12 @@ export function verificarPrivacidade(rota) {
     <p class="perm-mais"><a href="#/privacidade">Ler tudo sobre os seus dados</a></p>
     <button class="btn btn-primary" type="button" data-valor="sim">Aceitar e continuar</button>
     <p class="perm-112">Em caso de emergência, <a href="tel:112">ligue 112</a>.</p>`, (v) => {
-    if (v === 'sim') aceitarPrivacidade();
-    else if (v === 'ler') voltarPara = location.hash;
+    if (v === 'sim') { aceitarPrivacidade(); avisarAceite(); } else if (v === 'ler') voltarPara = location.hash;
   }, { bloquear: true });
 }
+
+// Depois de aceitar, a app pode fazer a pergunta seguinte (receber avisos no telemóvel).
+const avisarAceite = () => setTimeout(() => window.dispatchEvent(new CustomEvent('pcc:privacidade')), 350);
 
 // Botão "Aceitar" no fim da página da privacidade.
 export function voltarDepoisDeAceitar() {
@@ -118,6 +121,7 @@ export function voltarDepoisDeAceitar() {
   const destino = voltarPara && !/^#\/?privacidade/.test(voltarPara) ? voltarPara : '#/';
   voltarPara = '';
   location.hash = destino;
+  avisarAceite();
 }
 
 /* ---------- Câmara ---------- */

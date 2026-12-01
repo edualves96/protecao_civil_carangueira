@@ -13,6 +13,7 @@ import { pedir, servidorConfigurado, semRede } from './servidor.js';
 import { VAPID_PUBLICA } from './config.js';
 import { emModoApp, ehIOS } from './install.js';
 import { quando } from './ipma.js';
+import { privacidadeAceite, perguntar } from './autorizacoes.js';
 
 export const TEMAS = [
   { id: 'fogo', nome: 'Incêndio perto', desc: 'Um incêndio ativo a menos de 10 km de Caranguejeira.' },
@@ -23,9 +24,11 @@ export const TEMAS = [
 ];
 
 const CH_TEMAS = 'push-temas';
-const CH_ATIVAS = 'push-ativas';
-const CH_SINC = 'push-sincronizado';
+const CH_ATIVAS = 'push-ativas';         // true: ligadas; false: a pessoa desligou; vazio: nunca escolheu
+const CH_SINC = 'push-sincronizado';     // { corpo, em }: o que foi registado no servidor e quando
+const CH_PERGUNTADO = 'push-perguntado'; // { navegador, app }: quando a app perguntou, em cada modo
 const CH_AVISOS = 'avisos-unidade';
+const DIA = 24 * 3600 * 1000;
 
 export const notificacoesLigadas = () => ler(CH_ATIVAS, false) === true;
 const temasEscolhidos = () => {
@@ -67,7 +70,7 @@ const corpoRegisto = (sub) => {
 async function registar(sub) {
   const corpo = corpoRegisto(sub);
   await pedir('/rest/v1/rpc/push_registar', { metodo: 'POST', corpo });
-  guardar(CH_SINC, JSON.stringify(corpo));
+  guardar(CH_SINC, { corpo: JSON.stringify(corpo), em: new Date().toISOString() });
 }
 
 export async function ativar() {
@@ -95,15 +98,60 @@ export async function desligar() {
   pedir('/rest/v1/rpc/push_remover', { metodo: 'POST', corpo: { p_endpoint: endpoint } }).catch(() => {});
 }
 
-// Ao abrir a app e depois de enviar um relato: mantém a inscrição do servidor igual à do
-// telemóvel (o navegador pode trocá-la, e os códigos dos relatos mudam). Sem rede, fica para depois.
-export async function sincronizarNotificacoes() {
-  if (!notificacoesLigadas() || suporte() !== 'ok' || Notification.permission !== 'granted' || !navigator.onLine) return;
+// Ao abrir a app, depois de enviar um relato e ao abrir o ecrã das notificações:
+// • se o telemóvel já autorizou as notificações e a pessoa não as desligou, ficam ligadas sem
+//   mais perguntas;
+// • mantém a inscrição do servidor igual à do telemóvel (o navegador pode trocá-la e os códigos
+//   dos relatos mudam) e volta a registá-la uma vez por dia, para o servidor nunca a perder.
+// Sem rede, fica para depois.
+export async function sincronizarNotificacoes({ forcar = false } = {}) {
+  if (suporte() !== 'ok' || Notification.permission !== 'granted' || !navigator.onLine) return;
+  const estado = ler(CH_ATIVAS, null);
+  if (estado === false) return; // a pessoa desligou-as nesta app
   try {
     const sub = await inscricao(await registo());
-    if (ler(CH_SINC, null) === JSON.stringify(corpoRegisto(sub))) return;
+    const s = ler(CH_SINC, null);
+    const emDia = s && typeof s === 'object' && s.corpo === JSON.stringify(corpoRegisto(sub)) && Date.now() - Date.parse(s.em) < DIA;
+    if (estado === true && emDia && !forcar) return;
     await registar(sub);
+    if (estado !== true) {
+      guardar(CH_ATIVAS, true);
+      window.dispatchEvent(new CustomEvent('pcc:dados'));
+    }
   } catch { /* tenta outra vez da próxima vez */ }
+}
+
+/* ---------- Pergunta: receber avisos no telemóvel? ---------- */
+
+// Na primeira vez que a app abre (depois do aviso de privacidade), e outra vez na primeira vez
+// que é aberta pelo ícone do ecrã principal (no iPhone, só aí as notificações funcionam).
+// O toque em "Ativar os avisos" é o que deixa o telemóvel mostrar o seu pedido de autorização.
+const SEM_PERGUNTA = ['privacidade', 'notificacoes', 'aqui', 'admin'];
+
+export function oferecerNotificacoes(rota = '') {
+  if (!privacidadeAceite() || SEM_PERGUNTA.includes(rota)) return;
+  if (suporte() !== 'ok' || Notification.permission !== 'default' || ler(CH_ATIVAS, null) === false) return;
+  const modo = emModoApp() ? 'app' : 'navegador';
+  const feitas = ler(CH_PERGUNTADO, null) || {};
+  if (feitas[modo]) return;
+  guardar(CH_PERGUNTADO, { ...feitas, [modo]: new Date().toISOString() });
+  perguntar(`
+    <h2 class="sheet-t" id="perm-t">Receber avisos no telemóvel?</h2>
+    <p class="sheet-d">A app avisa-o quando houver perigo na freguesia, mesmo fechada:</p>
+    <ul class="perm-l">${[
+      'Um incêndio a menos de 10 km de Caranguejeira',
+      'Avisos do IPMA e chuva forte prevista',
+      'Avisos da Unidade Local de Proteção Civil',
+      'O estado dos relatos que enviar',
+    ].map((p) => `<li>${icon('check')}<span>${p}</span></li>`).join('')}</ul>
+    <button class="btn btn-primary" type="button" data-valor="sim">Ativar os avisos</button>
+    <button class="btn btn-sec" type="button" data-valor="nao">Agora não</button>
+    <p class="perm-nota">A seguir, o telemóvel pede autorização. Pode mudar quando quiser em Sobre a app → Notificações.</p>`, (v) => {
+    if (v !== 'sim') return;
+    ativar()
+      .then(() => window.dispatchEvent(new CustomEvent('pcc:dados')))
+      .catch(() => { /* recusou ou sem rede: fica o ecrã das notificações */ });
+  });
 }
 
 /* ---------- Ecrã "Notificações" ---------- */
@@ -177,6 +225,9 @@ export function montarNotificacoes(raiz) {
       mostrar();
     });
   }
+
+  // Ao abrir este ecrã, confirma a inscrição no servidor (e liga-a, se o telemóvel já autorizou).
+  sincronizarNotificacoes({ forcar: true }).then(() => { if (zona.isConnected) mostrar(); });
 
   zona.querySelectorAll('input[type="checkbox"]').forEach((c) => c.addEventListener('change', async () => {
     guardar(CH_TEMAS, [...zona.querySelectorAll('input[type="checkbox"]:checked')].map((x) => x.value));

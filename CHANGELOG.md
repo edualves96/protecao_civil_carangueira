@@ -6,6 +6,21 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.15.2 (1 Dec 2026)
+- **The app offers notifications instead of hiding them in a screen**: right after the privacy
+  notice is accepted, a sheet asks "Receber avisos no telemóvel?" with "Ativar os avisos" (that
+  tap triggers the phone's permission prompt, subscribes with every topic on and registers) or
+  "Agora não". Asked once in the browser and once again on the first launch from the Home Screen
+  icon (`push-perguntado` per display mode), since iPhone only supports push there. Not asked on
+  the privacy, notifications, received-location or admin screens, nor when the phone blocked
+  notifications or the person turned them off.
+- **On by default when already allowed**: if the phone already granted notification permission
+  for the site and the person never turned them off in the app, `sincronizarNotificacoes`
+  subscribes and registers by itself.
+- **Self-repair**: the registration is sent again once a day (and whenever the Notificações
+  screen opens), so a subscription the server lost comes back without turning it off and on.
+  The first real tests reached 0 phones because no subscription was on the server.
+
 ## 0.15.1 (1 Dec 2026)
 - **Unit notices go out on "Enviar o aviso"**, once, in about a minute, instead of on the next
   10-minute check. A database trigger (`supabase/notificacoes.sql`, "Envio imediato") calls the

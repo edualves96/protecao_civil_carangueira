@@ -6,7 +6,7 @@ import { iniciarInstalacao, atualizar as atualizarInstalacao, instalar, dispensa
 import { lerLigacaoDoEmail, sessao } from './servidor.js';
 import { enviarFila } from './relatos.js';
 import { verificarPrivacidade } from './autorizacoes.js';
-import { sincronizarNotificacoes } from './notificacoes.js';
+import { sincronizarNotificacoes, oferecerNotificacoes } from './notificacoes.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 const view = $('#view');
@@ -64,9 +64,12 @@ function mostrar({ manter = false } = {}) {
   window.scrollTo(0, 0);
   if (jaNavegou) view.focus({ preventScroll: true });
   jaNavegou = true;
-  // Na primeira vez que a app abre: o aviso sobre os dados, para aceitar.
+  // Na primeira vez que a app abre: o aviso sobre os dados, para aceitar; depois, a pergunta
+  // sobre os avisos no telemóvel.
   verificarPrivacidade(nome);
+  oferecerNotificacoes(nome);
 }
+window.addEventListener('pcc:privacidade', () => oferecerNotificacoes(rotaAtual().nome));
 
 // Ecrãs com dados do IPMA: voltam a desenhar-se quando chegam dados novos,
 // quando a rede volta e quando a app volta a ficar visível (pode ter ficado aberta desde ontem).
