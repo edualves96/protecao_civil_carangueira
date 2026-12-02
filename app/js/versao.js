@@ -2,9 +2,17 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.16.1';
+export const VERSAO = '0.16.2';
 
 export const NOVIDADES = [
+  {
+    versao: '0.16.2',
+    data: '02/12/2026',
+    itens: [
+      '"Ouvir a resposta" fala sempre em português: escolhe a voz de Portugal do telemóvel e diz os números de telefone algarismo a algarismo, como se dizem cá.',
+      'Os números sugeridos pelo assistente também são lidos em voz alta.',
+    ],
+  },
   {
     versao: '0.16.1',
     data: '02/12/2026',

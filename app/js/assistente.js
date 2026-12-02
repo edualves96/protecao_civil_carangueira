@@ -58,17 +58,49 @@ const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognitio
 const podeDitar = () => Boolean(Reconhecimento) && estadoAssistente().voz;
 const podeOuvir = () => 'speechSynthesis' in window && estadoAssistente().voz;
 
+// As vozes do telemóvel carregam-se aos poucos (no Android chegam depois): guardam-se aqui,
+// para no toque em "Ouvir" a escolha ser imediata (o iPhone só fala dentro do toque).
+let vozes = [];
+function carregarVozes() {
+  if (!('speechSynthesis' in window)) return;
+  const ler = () => { vozes = window.speechSynthesis.getVoices(); };
+  ler();
+  window.speechSynthesis.addEventListener?.('voiceschanged', ler);
+}
+
+// Português de Portugal primeiro; se o telemóvel só tiver a do Brasil, essa; nunca uma inglesa.
 function vozPortuguesa() {
-  const vozes = window.speechSynthesis.getVoices();
-  return vozes.find((v) => v.lang === 'pt-PT') || vozes.find((v) => /^pt[-_]PT/i.test(v.lang)) || vozes.find((v) => /^pt/i.test(v.lang)) || null;
+  const pt = vozes.filter((v) => /^pt([-_]|$)/i.test(v.lang));
+  const dePortugal = (v) => /^pt[-_]PT$/i.test(v.lang) || /portugal/i.test(v.name);
+  return pt.find((v) => dePortugal(v) && v.localService) || pt.find(dePortugal) || pt[0] || null;
+}
+export const temVozPortuguesa = () => Boolean(vozPortuguesa());
+
+const DIGITOS = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
+const algarismos = (grupo) => [...grupo].map((d) => DIGITOS[Number(d)]).join(' ');
+
+// O texto como se diz em voz alta, em português: os números de telefone algarismo a algarismo
+// (em grupos, como se dizem cá), o 112 como "cento e doze" e as unidades por extenso. Assim a voz
+// nunca os lê "à inglesa" nem como um número enorme.
+export function textoParaFala(texto) {
+  return String(texto)
+    .replace(/^\s*(\d+)\.\s*/gm, '$1: ')
+    .replace(/\b\d{9}\b/g, (n) => `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`)
+    .replace(/\b\d{2,3}(?:[ .]\d{2,3}){2,3}\b/g, (n) => n.split(/[ .]/).map(algarismos).join(', '))
+    .replace(/(^|[^\d])112(?!\d)/g, '$1cento e doze')
+    .replace(/(\d)\s*km\/h/gi, '$1 quilómetros por hora')
+    .replace(/(\d)\s*km\b/gi, '$1 quilómetros')
+    .replace(/(\d)\s*mm\b/gi, '$1 milímetros')
+    .replace(/(\d)\s*°\s*C\b/g, '$1 graus')
+    .replace(/(\d)\s*%/g, '$1 por cento');
 }
 
 function ler_em_voz_alta(texto, aoAcabar) {
   const s = window.speechSynthesis;
   s.cancel();
-  const fala = new SpeechSynthesisUtterance(texto.replace(/^\s*(\d+)\.\s*/gm, '$1: '));
-  fala.lang = 'pt-PT';
+  const fala = new SpeechSynthesisUtterance(textoParaFala(texto));
   const v = vozPortuguesa();
+  fala.lang = v?.lang?.replace('_', '-') || 'pt-PT';
   if (v) fala.voice = v;
   fala.rate = 0.95;
   fala.onend = aoAcabar;
@@ -112,6 +144,7 @@ export function montarAssistente(raiz) {
   const zona = raiz.querySelector('[data-ass]');
   if (!zona) return;
   contar('abrir');
+  carregarVozes();
   const conversa = zona.querySelector('[data-conversa]');
   const form = zona.querySelector('[data-ass-form]');
   const caixa = zona.querySelector('[data-pergunta]');
@@ -159,7 +192,13 @@ export function montarAssistente(raiz) {
         contar('ouvir');
         ouvir.setAttribute('aria-pressed', 'true');
         ouvir.querySelector('span').textContent = 'Parar';
-        ler_em_voz_alta(`${d.emergencia ? 'Ligue já 112. ' : ''}${d.resposta}`, parar);
+        // Em voz alta também vão os números sugeridos (por baixo da resposta só se veem).
+        const inicio = d.emergencia && !/^\s*ligue já 112/i.test(d.resposta) ? 'Ligue já 112. ' : '';
+        const numeros = tels.length ? ` Números: ${tels.map((t) => `${t.nome}, ${t.numero}`).join('. ')}.` : '';
+        ler_em_voz_alta(`${inicio}${d.resposta}${numeros}`, parar);
+        if (vozes.length && !temVozPortuguesa() && !el.querySelector('.ass-sem-voz')) {
+          ouvir.insertAdjacentHTML('afterend', '<p class="ass-sem-voz">Este telemóvel não tem uma voz em português instalada, por isso a leitura pode soar estrangeira. Pode instalá-la nas definições do telemóvel, em Idioma ou Acessibilidade → Texto para voz.</p>');
+        }
       });
       // Pergunta feita por voz: a resposta é lida logo em voz alta.
       if (lerLogo) ouvir.click();

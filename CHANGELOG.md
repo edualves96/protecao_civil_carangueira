@@ -6,6 +6,19 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.16.2 (2 Dec 2026)
+- **Read-aloud in European Portuguese**: voices are loaded when the assistant screen opens (on
+  Android they arrive late, and iPhone only speaks inside the tap), and the voice is chosen as
+  Portugal's first (`pt-PT` / `pt_PT` or a name with "Portugal", local voices preferred), then
+  Brazil's, never an English one; the utterance's `lang` follows the chosen voice.
+- **Spoken text** (`textoParaFala`): phone numbers digit by digit in Portuguese words, in their
+  groups (244 734 437 → "dois quatro quatro, sete três quatro, …"; 9 digits in a row split 3-3-3),
+  112 as "cento e doze", and km/h, km, mm, °C and % in words, so no voice reads them in English or
+  as one huge number. The suggested phone numbers are read after the answer, and an emergency
+  answer isn't prefixed with "Ligue já 112" twice.
+- If the phone has no Portuguese voice installed, a short note under "Ouvir a resposta" says how
+  to install one.
+
 ## 0.16.1 (2 Dec 2026)
 - **Mascot** (`app/img/mascote.svg`, precached): a rescue dog in an orange safety helmet on the
   app's blue circle, drawn as plain SVG so it stays sharp from 36 px to full size.
