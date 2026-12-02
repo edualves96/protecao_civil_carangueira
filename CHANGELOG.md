@@ -6,6 +6,16 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.16.3 (2 Dec 2026)
+- **Ask to install the Portugal voice**: on the first tap on "Ouvir a resposta" on a device whose
+  voice list has no Portugal-Portuguese voice, a sheet explains how to install it, with steps for
+  Android (Text-to-speech → engine settings → Install voice data → Português (Portugal)), iPhone/
+  iPad (Accessibility → Spoken content → Voices) or a computer, and offers "Ouvir mesmo assim" (or
+  "Ouvir com a voz do Brasil" when only that one exists), which speaks inside the same tap. Asked
+  once per device (`voz-pt-perguntada`); afterwards a small "Como instalar" link under the button
+  reopens the steps. Nothing is asked when the voice list isn't available yet. A website can't
+  install voices or reliably open the phone's settings, so it explains instead.
+
 ## 0.16.2 (2 Dec 2026)
 - **Read-aloud in European Portuguese**: voices are loaded when the assistant screen opens (on
   Android they arrive late, and iPhone only speaks inside the tap), and the voice is chosen as

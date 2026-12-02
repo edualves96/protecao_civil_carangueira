@@ -2,9 +2,16 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.16.2';
+export const VERSAO = '0.16.3';
 
 export const NOVIDADES = [
+  {
+    versao: '0.16.3',
+    data: '02/12/2026',
+    itens: [
+      'Se o telemóvel não tiver a voz em português de Portugal, a primeira vez que tocar em "Ouvir a resposta" a app explica, passo a passo, como a instalar (no Android e no iPhone).',
+    ],
+  },
   {
     versao: '0.16.2',
     data: '02/12/2026',

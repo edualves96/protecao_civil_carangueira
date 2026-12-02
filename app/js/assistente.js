@@ -9,7 +9,8 @@ import { icon } from './icons.js';
 import { ler, guardar } from './store.js';
 import { pedir, servidorConfigurado } from './servidor.js';
 import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
-import { pedirMicrofone } from './autorizacoes.js';
+import { pedirMicrofone, perguntar } from './autorizacoes.js';
+import { ehIOS } from './install.js';
 
 const CH_ESTADO = 'assistente-estado';
 const SUGESTOES = [
@@ -69,12 +70,58 @@ function carregarVozes() {
 }
 
 // Português de Portugal primeiro; se o telemóvel só tiver a do Brasil, essa; nunca uma inglesa.
+const dePortugal = (v) => /^pt[-_]PT$/i.test(v.lang) || /portugal/i.test(v.name);
 function vozPortuguesa() {
   const pt = vozes.filter((v) => /^pt([-_]|$)/i.test(v.lang));
-  const dePortugal = (v) => /^pt[-_]PT$/i.test(v.lang) || /portugal/i.test(v.name);
   return pt.find((v) => dePortugal(v) && v.localService) || pt.find(dePortugal) || pt[0] || null;
 }
 export const temVozPortuguesa = () => Boolean(vozPortuguesa());
+export const temVozDePortugal = () => vozes.some((v) => /^pt/i.test(v.lang) && dePortugal(v));
+
+/* ---------- Pedir para instalar a voz de Portugal ---------- */
+
+const CH_VOZ_PERGUNTADA = 'voz-pt-perguntada';
+
+// Um site não consegue instalar vozes nem abrir as definições do telemóvel: explica-se como.
+function passosInstalarVoz() {
+  if (ehIOS()) {
+    return [
+      'Abra as <b>Definições</b> do iPhone ou iPad.',
+      'Vá a <b>Acessibilidade</b> → <b>Conteúdo falado</b> → <b>Vozes</b>.',
+      'Escolha <b>Português (Portugal)</b> e descarregue uma voz, por exemplo a <b>Joana</b>.',
+      'Volte à app e toque outra vez em <b>Ouvir a resposta</b>.',
+    ];
+  }
+  if (/Android/i.test(navigator.userAgent)) {
+    return [
+      'Abra as <b>Definições</b> do telemóvel e procure <b>Texto para voz</b> (está em Idioma e introdução, Gestão geral ou Acessibilidade, conforme a marca).',
+      'Toque na roda dentada ao lado do motor de voz (por exemplo <b>Google</b>) e depois em <b>Instalar dados de voz</b>.',
+      'Escolha <b>Português (Portugal)</b> e descarregue a voz.',
+      'Volte à app e toque outra vez em <b>Ouvir a resposta</b>.',
+    ];
+  }
+  return [
+    'Nas definições do computador, procure <b>Voz</b> ou <b>Texto para voz</b>.',
+    'Acrescente a voz de <b>Português (Portugal)</b>.',
+    'Volte à app e toque outra vez em <b>Ouvir a resposta</b>.',
+  ];
+}
+
+// `ouvir` corre dentro do toque em "Ouvir mesmo assim", para o telemóvel deixar falar.
+export function pedirVozPortuguesa(ouvir) {
+  guardar(CH_VOZ_PERGUNTADA, true);
+  const brasil = temVozPortuguesa();
+  perguntar(`
+    <h2 class="sheet-t" id="perm-t">Instalar a voz em português</h2>
+    <p class="sheet-d">${brasil
+      ? 'Este telemóvel só tem a voz em português do Brasil. Para ouvir as respostas com a pronúncia de cá, instale a voz de Portugal:'
+      : 'Este telemóvel não tem uma voz em português, por isso as respostas seriam lidas com sotaque estrangeiro. Para as ouvir bem, instale a voz de Portugal:'}</p>
+    <ol class="steps">${passosInstalarVoz().map((p) => `<li><span>${p}</span></li>`).join('')}</ol>
+    <button class="btn btn-primary" type="button" data-valor="nao">Percebi</button>
+    <button class="btn btn-sec" type="button" data-valor="sim">${brasil ? 'Ouvir com a voz do Brasil' : 'Ouvir mesmo assim'}</button>`, (v) => {
+    if (v === 'sim') ouvir();
+  });
+}
 
 const DIGITOS = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
 const algarismos = (grupo) => [...grupo].map((d) => DIGITOS[Number(d)]).join(' ');
@@ -187,8 +234,7 @@ export function montarAssistente(raiz) {
     const ouvir = el.querySelector('[data-ouvir]');
     if (ouvir) {
       const parar = () => { ouvir.setAttribute('aria-pressed', 'false'); ouvir.querySelector('span').textContent = 'Ouvir a resposta'; };
-      ouvir.addEventListener('click', () => {
-        if (ouvir.getAttribute('aria-pressed') === 'true') { window.speechSynthesis.cancel(); parar(); return; }
+      const falar = () => {
         contar('ouvir');
         ouvir.setAttribute('aria-pressed', 'true');
         ouvir.querySelector('span').textContent = 'Parar';
@@ -196,9 +242,22 @@ export function montarAssistente(raiz) {
         const inicio = d.emergencia && !/^\s*ligue já 112/i.test(d.resposta) ? 'Ligue já 112. ' : '';
         const numeros = tels.length ? ` Números: ${tels.map((t) => `${t.nome}, ${t.numero}`).join('. ')}.` : '';
         ler_em_voz_alta(`${inicio}${d.resposta}${numeros}`, parar);
-        if (vozes.length && !temVozPortuguesa() && !el.querySelector('.ass-sem-voz')) {
-          ouvir.insertAdjacentHTML('afterend', '<p class="ass-sem-voz">Este telemóvel não tem uma voz em português instalada, por isso a leitura pode soar estrangeira. Pode instalá-la nas definições do telemóvel, em Idioma ou Acessibilidade → Texto para voz.</p>');
+        // Sem a voz de Portugal: uma linha discreta com a ajuda, para quando quiser instalá-la.
+        if (vozes.length && !temVozDePortugal() && !el.querySelector('.ass-sem-voz')) {
+          ouvir.insertAdjacentHTML('afterend', '<p class="ass-sem-voz">Sem a voz em português de Portugal neste telemóvel. <button type="button" class="ass-como" data-como-voz>Como instalar</button></p>');
+          el.querySelector('[data-como-voz]').addEventListener('click', () => pedirVozPortuguesa(() => {}));
         }
+      };
+      ouvir.addEventListener('click', () => {
+        if (ouvir.getAttribute('aria-pressed') === 'true') { window.speechSynthesis.cancel(); parar(); return; }
+        if (!vozes.length) vozes = window.speechSynthesis.getVoices();
+        // Da primeira vez, se faltar a voz de Portugal, explica como a instalar (só se se souber
+        // que falta: sem a lista de vozes, lê na mesma).
+        if (vozes.length && !temVozDePortugal() && !ler(CH_VOZ_PERGUNTADA, false)) {
+          pedirVozPortuguesa(falar);
+          return;
+        }
+        falar();
       });
       // Pergunta feita por voz: a resposta é lida logo em voz alta.
       if (lerLogo) ouvir.click();
