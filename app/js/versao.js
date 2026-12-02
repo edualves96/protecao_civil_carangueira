@@ -2,9 +2,18 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.15.2';
+export const VERSAO = '0.16.0';
 
 export const NOVIDADES = [
+  {
+    versao: '0.16.0',
+    data: '02/12/2026',
+    itens: [
+      'Perguntar ao assistente: escreva ou diga a sua pergunta (o que fazer num sismo, o que pôr na mochila, que número ligar) e receba uma resposta curta, com base no conteúdo da app, com ligações para os guias e números para tocar e ligar.',
+      'A resposta pode ser lida em voz alta. Numa emergência, o assistente começa sempre por mandar ligar 112.',
+      'Aparece no menu e no início da app quando a Unidade Local o ligar.',
+    ],
+  },
   {
     versao: '0.15.2',
     data: '01/12/2026',

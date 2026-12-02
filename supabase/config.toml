@@ -1,0 +1,5 @@
+# Configuração para quem publica as funções com a CLI do Supabase (npx supabase functions deploy).
+# A app chama o assistente com a chave pública, que não é um JWT: a verificação fica desligada
+# e os limites são feitos na própria função (supabase/assistente.sql).
+[functions.assistente]
+verify_jwt = false

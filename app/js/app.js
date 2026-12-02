@@ -7,6 +7,7 @@ import { lerLigacaoDoEmail, sessao } from './servidor.js';
 import { enviarFila } from './relatos.js';
 import { verificarPrivacidade } from './autorizacoes.js';
 import { sincronizarNotificacoes, oferecerNotificacoes } from './notificacoes.js';
+import { assistenteAtivo, atualizarEstadoAssistente } from './assistente.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 const view = $('#view');
@@ -178,10 +179,15 @@ const itemAdmin = menu.querySelector('[data-admin]');
 const mostrarItemAdmin = () => { if (itemAdmin) itemAdmin.hidden = !sessao(); };
 window.addEventListener('pcc:sessao', mostrarItemAdmin);
 
+// "Perguntar ao assistente" só aparece no menu quando os administradores o ligaram.
+const itemAssistente = menu.querySelector('[data-assistente]');
+const mostrarItemAssistente = () => { if (itemAssistente) itemAssistente.hidden = !assistenteAtivo(); };
+
 iniciarInstalacao();
 atualizarRede();
 sincronizarMenu();
 mostrarItemAdmin();
+mostrarItemAssistente();
 
 // O conteúdo editável (kit, contactos, guias, textos) carrega antes do primeiro ecrã.
 carregarConteudo()
@@ -190,6 +196,11 @@ carregarConteudo()
     mostrar();
     enviarFila();
     sincronizarNotificacoes();
+    atualizarEstadoAssistente().then((mudou) => {
+      if (!mudou) return;
+      mostrarItemAssistente();
+      mostrar({ manter: true });
+    });
   })
   .catch(() => {
     view.innerHTML = `

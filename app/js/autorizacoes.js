@@ -147,6 +147,30 @@ export function pedirCamara(abrir) {
   });
 }
 
+/* ---------- Microfone (ditar uma pergunta ao assistente) ---------- */
+
+const CH_MICROFONE = 'autorizacao-microfone';
+export const microfoneAutorizado = () => ler(CH_MICROFONE, false) === true;
+
+// `ouvir` corre dentro do toque em "Permitir", para o navegador deixar usar o microfone.
+export function pedirMicrofone(ouvir) {
+  if (microfoneAutorizado()) { ouvir(); return; }
+  perguntar(`
+    <h2 class="sheet-t" id="perm-t">Usar o microfone</h2>
+    <p class="sheet-d">Para ditar a pergunta, a app usa o reconhecimento de voz do telemóvel.</p>
+    ${pontos([
+      'O som pode ser enviado ao serviço de voz do telemóvel (Google ou Apple) para ser passado a texto.',
+      'A app não grava nem guarda o som.',
+      'A seguir, o telemóvel também pode pedir autorização.',
+    ])}
+    <button class="btn btn-primary" type="button" data-valor="sim">Permitir e ditar</button>
+    <button class="btn btn-sec" type="button" data-valor="nao">Agora não</button>`, (v) => {
+    if (v !== 'sim') return;
+    guardar(CH_MICROFONE, true);
+    ouvir();
+  });
+}
+
 /* ---------- Localização ---------- */
 
 const MOTIVOS = {

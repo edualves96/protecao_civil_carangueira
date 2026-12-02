@@ -6,6 +6,37 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.16.0 (2 Dec 2026)
+Phase 5 of the plan: the AI assistant.
+- **"Perguntar ao assistente"** (`#/assistente`, `app/js/assistente.js`; in the menu and on the
+  home screen only while an admin has it switched on): typed or spoken questions, short answers
+  in European Portuguese drawn only from the app's content, with buttons to the right app screens
+  and tap-to-call numbers. An answer that spots an ongoing emergency starts with a red "Ligar 112"
+  button. Suggested questions to start; the last six messages travel with each question for
+  follow-ups; nothing is stored. Voice: dictation through the phone's speech recognition (an
+  explanation sheet before the first use, like the camera) and "Ouvir a resposta" with the
+  phone's own pt-PT voice; a spoken question is read back automatically.
+- **Server function** `supabase/functions/assistente/index.ts` (Supabase Edge Function, Deno,
+  `@anthropic-ai/sdk` 0.137.0): builds a plain-text version of the app's content from the
+  published `conteudo/*.json` (draft first-aid guides and tables left out, as in the app; about
+  9,400 tokens, prompt-cached), adds the current situation (fires from `dados/fogos.json`, IPMA
+  warnings, today's fire risk) after the cache breakpoint, and asks for a JSON answer whose links
+  and phone numbers can only be the app's own screens and confirmed numbers (enums in the
+  schema). Effort `low`. Opus 5.5 and Sonnet 5.5 requests use server-side refusal fallbacks;
+  a refusal on Haiku 5.5 gets a fixed reply pointing to the guides and 112. Keys: `ANTHROPIC_API_KEY`
+  and `ASSISTENTE_TOKEN` as function secrets; JWT verification off (`supabase/config.toml`).
+- **Limits and stats** (`supabase/assistente.sql`): on/off, model (Haiku 5.5 default, Sonnet 5.5,
+  Opus 5.5), monthly cap in dollars ($10 default), voice on/off, questions per person per hour
+  (20) and for everyone per hour (300), checked before each call; per-person counting uses a
+  salted hash of the network address kept one day. Daily counters: screen opens, questions, by
+  voice, answers listened to, link and phone taps, emergencies, limit refusals, errors, estimated
+  cost and tokens. Starts switched off.
+- **Admin "Assistente" tab**: switch on/off, voice, model, monthly cap and hourly limits; this
+  month's spend as a meter against the cap with cost per question; stat tiles for the counters;
+  a 14-day questions bar chart (hover/focus values, hidden table for screen readers); previous
+  months. Admin tabs wrap to two rows on phones.
+- Privacy page: new "Assistente" section. New icons: microphone, speaker, question.
+
 ## 0.15.2 (1 Dec 2026)
 - **The app offers notifications instead of hiding them in a screen**: right after the privacy
   notice is accepted, a sheet asks "Receber avisos no telemóvel?" with "Ativar os avisos" (that

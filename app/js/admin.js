@@ -16,7 +16,7 @@ import { criarMapa } from './mapa.js';
 import { ondeFica } from './localizacao.js';
 import { carregarMapa } from './mapabase.js';
 
-const SECOES = [['relatos', 'Relatos'], ['sugestoes', 'Sugestões'], ['cortes', 'Estradas cortadas'], ['avisos', 'Avisos']];
+const SECOES = [['relatos', 'Relatos'], ['sugestoes', 'Sugestões'], ['cortes', 'Estradas cortadas'], ['avisos', 'Avisos'], ['assistente', 'Assistente']];
 const ESTADOS_SUG = { em_analise: 'Em análise', aprovada: 'Aprovada', nao_aprovada: 'Não aprovada' };
 let filtroRelatos = 'abertos';
 
@@ -76,6 +76,7 @@ async function iniciar(zona, sub) {
   if (secao === 'relatos') secaoRelatos(alvo);
   else if (secao === 'sugestoes') secaoSugestoes(alvo);
   else if (secao === 'avisos') secaoAvisos(alvo);
+  else if (secao === 'assistente') secaoAssistente(alvo);
   else secaoCortes(alvo);
 }
 
@@ -471,4 +472,155 @@ async function listaAvisos(lista, caixaEstado, tentativas = 30) {
   if (avisos.some((a) => !a.enviado_em) && tentativas > 0) {
     vigia = setTimeout(() => { if (lista.isConnected) listaAvisos(lista, caixaEstado, tentativas - 1); }, 10000);
   }
+}
+
+/* ---------- Assistente: ligar, modelo, limite, voz e estatísticas ---------- */
+
+const MODELOS = [
+  ['claude-haiku-5-5', 'Haiku 5.5', 'Rápido e muito barato: cerca de 0,002 dólares por pergunta.'],
+  ['claude-sonnet-5-5', 'Sonnet 5.5', 'Mais capaz: cerca de 0,02 a 0,04 dólares por pergunta.'],
+  ['claude-opus-5-5', 'Opus 5.5', 'O mais capaz e mais lento: cerca de 0,01 a 0,08 dólares por pergunta.'],
+];
+const PREPARAR_ASS = 'Falta preparar o servidor: corra supabase/assistente.sql no Supabase e publique a função do assistente (ver "Assistente" no README).';
+const numero = (v) => new Intl.NumberFormat('pt-PT', { notation: Number(v) >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(Number(v) || 0);
+const dolares = (v, casas = 2) => `${(Number(v) || 0).toLocaleString('pt-PT', { minimumFractionDigits: casas, maximumFractionDigits: casas })} $`;
+const fmtDia = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+
+// Um número com o seu nome (sem gráfico).
+const azulejo = (rotulo, valor, detalhe = '') => `
+  <div class="ast">
+    <p class="ast-r">${rotulo}</p>
+    <p class="ast-v">${valor}</p>
+    ${detalhe ? `<p class="ast-d">${detalhe}</p>` : ''}
+  </div>`;
+
+// Barras das perguntas por dia: uma série, por isso sem legenda (o título diz o que é).
+// Cada barra mostra o valor ao passar o rato ou com o teclado; a tabela escondida dá os números
+// a quem usa leitor de ecrã.
+function barrasDias(dias) {
+  const hoje = new Date();
+  const lista = [];
+  for (let i = 13; i >= 0; i -= 1) {
+    const d = new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - i));
+    const iso = d.toISOString().slice(0, 10);
+    const x = dias.find((y) => String(y.dia).slice(0, 10) === iso) || {};
+    lista.push({ iso, data: d, perguntas: Number(x.perguntas) || 0, voz: Number(x.por_voz) || 0, aberturas: Number(x.aberturas) || 0 });
+  }
+  const max = Math.max(1, ...lista.map((d) => d.perguntas));
+  const topo = Math.max(1, Math.ceil(max / (max > 10 ? 5 : 1)) * (max > 10 ? 5 : 1));
+  return `
+    <figure class="asb">
+      <figcaption class="asb-t">Perguntas por dia, nos últimos 14 dias</figcaption>
+      <div class="asb-area">
+        <span class="asb-eixo asb-eixo-max">${numero(topo)}</span>
+        <span class="asb-eixo asb-eixo-zero">0</span>
+        <div class="asb-barras">${lista.map((d) => `
+          <div class="asb-col" tabindex="0" role="img" aria-label="${fmtDia.format(d.data)}: ${d.perguntas} ${d.perguntas === 1 ? 'pergunta' : 'perguntas'}, ${d.voz} por voz" data-dica="${fmtDia.format(d.data)} · ${d.perguntas} ${d.perguntas === 1 ? 'pergunta' : 'perguntas'}${d.voz ? ` (${d.voz} por voz)` : ''}">
+            <span class="asb-b" style="height:${d.perguntas ? Math.max(2, (d.perguntas / topo) * 100) : 0}%"></span>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="asb-x"><span>${fmtDia.format(lista[0].data)}</span><span>${fmtDia.format(lista[7].data)}</span><span>Hoje</span></div>
+      <table class="vh"><caption>Perguntas por dia</caption><tr><th>Dia</th><th>Perguntas</th><th>Por voz</th><th>Aberturas</th></tr>
+        ${lista.map((d) => `<tr><td>${fmtDia.format(d.data)}</td><td>${d.perguntas}</td><td>${d.voz}</td><td>${d.aberturas}</td></tr>`).join('')}
+      </table>
+    </figure>`;
+}
+
+async function secaoAssistente(alvo) {
+  alvo.innerHTML = '<p class="nota">A carregar…</p>';
+  let p;
+  try {
+    p = await api('/rest/v1/rpc/assistente_painel', { metodo: 'POST', corpo: {} });
+  } catch (e) {
+    alvo.innerHTML = `<p class="rel-erro-msg">${esc(e.status === 404 ? PREPARAR_ASS : mensagemErro(e))}</p>`;
+    return;
+  }
+  const d = p.definicoes || {};
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const m = (p.meses || []).find((x) => x.mes === mesAtual) || {};
+  const anteriores = (p.meses || []).filter((x) => x.mes !== mesAtual);
+  const gasto = Number(m.custo) || 0;
+  const limite = Number(d.limite_mensal) || 0;
+  const parte = limite > 0 ? Math.min(1, gasto / limite) : 0;
+  const nivel = parte >= 0.9 ? 'perigo' : parte >= 0.75 ? 'atencao' : 'ok';
+  const perguntas = Number(m.perguntas) || 0;
+  const voz = Number(m.por_voz) || 0;
+
+  alvo.innerHTML = `
+    <section aria-labelledby="adm-as-def">
+      <h2 class="sh" id="adm-as-def">Definições</h2>
+      <p class="adm-as-estado ${d.ativo ? 'ligado' : 'desligado'}">${icon(d.ativo ? 'check' : 'info')}<span>${d.ativo ? 'O assistente está ligado: aparece no menu e no início da app.' : 'O assistente está desligado: não aparece na app.'}</span></p>
+      <form class="adm-form" data-ass-def novalidate>
+        <label class="op adm-op"><input type="checkbox" data-ativo${d.ativo ? ' checked' : ''}><span class="op-txt"><span class="op-t">Assistente ligado</span><span class="op-d">Desligue-o se as respostas não estiverem boas ou para parar os gastos.</span></span></label>
+        <label class="op adm-op"><input type="checkbox" data-voz${d.voz ? ' checked' : ''}><span class="op-txt"><span class="op-t">Perguntas e respostas por voz</span><span class="op-d">Ditar a pergunta e ouvir a resposta, com a voz do telemóvel. Sem custo extra.</span></span></label>
+        <fieldset class="adm-modelos"><legend class="fld-r">Modelo</legend>
+          ${MODELOS.map(([id, nome, desc]) => `<label class="op adm-op"><input type="radio" name="modelo" value="${id}"${d.modelo === id ? ' checked' : ''}><span class="op-txt"><span class="op-t">${nome}</span><span class="op-d">${desc}</span></span></label>`).join('')}
+        </fieldset>
+        <label class="fld"><span class="fld-r">Limite de gastos por mês (dólares)</span><span class="fld-a">Ao chegar ao limite, o assistente para até ao mês seguinte. Ponha também um limite na consola da Anthropic.</span><input type="number" min="0" max="1000" step="1" inputmode="decimal" value="${limite}" data-limite></label>
+        <label class="fld"><span class="fld-r">Perguntas por pessoa, por hora</span><input type="number" min="1" max="500" step="1" inputmode="numeric" value="${Number(d.por_hora) || 20}" data-por-hora></label>
+        <label class="fld"><span class="fld-r">Perguntas de toda a gente, por hora</span><input type="number" min="1" max="10000" step="1" inputmode="numeric" value="${Number(d.global_hora) || 300}" data-global-hora></label>
+        <p class="rel-erro-msg" role="alert" data-erro></p>
+        <button type="submit" class="av-b av-b1">${icon('check')}<span>Guardar as definições</span></button>
+        <p class="mapa-msg" aria-live="polite" data-ok></p>
+      </form>
+    </section>
+
+    <section class="guia-sec" aria-labelledby="adm-as-mes">
+      <h2 class="sh" id="adm-as-mes">Este mês</h2>
+      <div class="asm">
+        <p class="asm-r">Gasto</p>
+        <p class="asm-v">${dolares(gasto)} <span>de ${dolares(limite)}</span></p>
+        <div class="asm-pista" role="meter" aria-valuemin="0" aria-valuemax="${limite}" aria-valuenow="${gasto.toFixed(2)}" aria-label="Gasto do mês"><span class="asm-fill asm-${nivel}" style="width:${(parte * 100).toFixed(1)}%"></span></div>
+        <p class="ast-d">${perguntas ? `Cerca de ${dolares(gasto / perguntas, 4)} por pergunta.` : 'Ainda sem perguntas este mês.'}${nivel !== 'ok' ? ` ${icon('alert')} ${nivel === 'perigo' ? 'Quase no limite.' : 'Mais de três quartos do limite.'}` : ''}</p>
+      </div>
+      <div class="asts">
+        ${azulejo('Perguntas respondidas', numero(perguntas), perguntas ? `${numero(voz)} por voz · ${numero(perguntas - voz)} por escrito` : '')}
+        ${azulejo('Aberturas do ecrã', numero(m.aberturas))}
+        ${azulejo('Respostas ouvidas', numero(m.ouvidas))}
+        ${azulejo('Toques nas ligações', numero(m.ligacoes), 'Para ecrãs da app')}
+        ${azulejo('Toques nos telefones', numero(m.telefones), 'Números sugeridos')}
+        ${azulejo('Emergências', numero(m.emergencias), 'Respostas que mandaram ligar 112')}
+        ${azulejo('Recusadas por limite', numero(m.limites), 'Pessoa, hora ou mês')}
+        ${azulejo('Erros', numero(m.erros))}
+      </div>
+      ${barrasDias(p.dias || [])}
+    </section>
+
+    ${anteriores.length ? `
+    <section class="guia-sec" aria-labelledby="adm-as-ant">
+      <h2 class="sh" id="adm-as-ant">Meses anteriores</h2>
+      <table class="adm-tab">
+        <thead><tr><th scope="col">Mês</th><th scope="col">Perguntas</th><th scope="col">Por voz</th><th scope="col">Gasto</th></tr></thead>
+        <tbody>${anteriores.map((x) => `<tr><th scope="row">${esc(x.mes)}</th><td>${numero(x.perguntas)}</td><td>${numero(x.por_voz)}</td><td>${dolares(x.custo)}</td></tr>`).join('')}</tbody>
+      </table>
+    </section>` : ''}
+    <p class="nota">As perguntas e as respostas não são guardadas: só estas contagens. Os valores em dólares são uma estimativa a partir dos preços da Anthropic; a fatura certa está na consola da Anthropic.</p>`;
+
+  alvo.querySelector('[data-ass-def]').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    const erro = f.querySelector('[data-erro]');
+    const ok = f.querySelector('[data-ok]');
+    erro.textContent = '';
+    ok.textContent = '';
+    const limiteNovo = Number(f.querySelector('[data-limite]').value);
+    const porHora = Number(f.querySelector('[data-por-hora]').value);
+    const globalHora = Number(f.querySelector('[data-global-hora]').value);
+    if (!(limiteNovo >= 0 && limiteNovo <= 1000)) { erro.textContent = 'O limite tem de estar entre 0 e 1000 dólares.'; return; }
+    if (!(porHora >= 1 && porHora <= 500) || !(globalHora >= 1 && globalHora <= 10000)) { erro.textContent = 'Os limites por hora têm de ser números positivos.'; return; }
+    const ativo = f.querySelector('[data-ativo]').checked;
+    if (ativo && !d.ativo && !window.confirm('Ligar o assistente? Passa a aparecer a todos na app.')) return;
+    try {
+      await api('/rest/v1/rpc/assistente_definir', {
+        metodo: 'POST',
+        corpo: {
+          p_ativo: ativo, p_modelo: f.querySelector('input[name="modelo"]:checked')?.value || d.modelo,
+          p_limite: limiteNovo, p_voz: f.querySelector('[data-voz]').checked, p_por_hora: porHora, p_global_hora: globalHora,
+        },
+      });
+      await secaoAssistente(alvo);
+      alvo.querySelector('[data-ok]').textContent = 'Definições guardadas. A app atualiza-se da próxima vez que for aberta.';
+    } catch (e) { erro.textContent = mensagemErro(e); }
+  });
 }

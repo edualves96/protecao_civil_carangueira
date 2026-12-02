@@ -203,6 +203,34 @@ To replace the keys (for example if the private key leaked): generate a new pair
 key in `config.js` and the private key in the secret. Every phone then has to turn notifications
 on again. A new send code: `select public.push_novo_token();` and update `PUSH_TOKEN`.
 
+## AI assistant ("Perguntar ao assistente")
+
+Residents ask by text or voice; the Supabase Edge Function `supabase/functions/assistente`
+answers with Claude from the app's own content (`conteudo/*.json` as published on upcc.pt) and
+the current situation (fires, IPMA warnings, fire risk). Questions and answers are not stored;
+daily counters and an estimated cost are. Admins switch it on, pick the model and the monthly
+cap, and see the stats in `#/admin/assistente`. It starts switched off.
+
+One-time setup:
+
+1. **Database:** SQL Editor → paste all of `supabase/assistente.sql` → Run. Copy the
+   `assistente_token` it shows once.
+2. **Function:** Edge Functions → Deploy a new function → Via Editor → name it `assistente` →
+   paste all of `supabase/functions/assistente/index.ts` → Deploy. In the function's details,
+   turn off **Verify JWT** (the app calls it with the publishable key, which isn't a JWT; the
+   function does its own limits). With the CLI instead: `npx supabase functions deploy assistente`
+   (uses `supabase/config.toml`).
+3. **Secrets:** Edge Functions → Secrets → add `ANTHROPIC_API_KEY` (your Anthropic API key) and
+   `ASSISTENTE_TOKEN` (from step 1). Never put either in the code or in GitHub.
+4. **Spending backstop:** in the Anthropic Console, set a monthly spend limit on the key's
+   workspace that matches the cap in the admin tab.
+5. **Switch it on:** `#/admin/assistente` → tick "Assistente ligado" → Guardar. Phones see it the
+   next time the app opens.
+
+If the app's content changes in Pages CMS, the function picks it up within 10 minutes. The guide
+names it uses are copied from `RISCOS`/`SOCORRO` in `app/js/screens.js`: keep them in step.
+Prices used for the cost estimate are in `PRECOS` at the top of the function.
+
 ## Parish map (offline)
 
 `app/mapa/freguesia.json` holds the roads, tracks, water, place names and parish boundary from

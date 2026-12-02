@@ -67,6 +67,10 @@
         "texto": "Só recebe notificações se as ativar, em \"Notificações\". Para as enviar, o servidor guarda o endereço que o seu navegador dá para isso, os temas que escolheu e os códigos dos relatos que enviou (para avisar quando o estado mudar). Não guarda o seu nome, o número de telefone nem a localização.\n\nAs notificações passam pelo serviço do fabricante do navegador ou do telemóvel (Google, Apple, Mozilla ou Microsoft), cifradas. Quando as desliga, a inscrição é apagada do servidor."
       },
       {
+        "titulo": "Assistente",
+        "texto": "Se usar \"Perguntar ao assistente\", a sua pergunta (e as perguntas e respostas anteriores dessa conversa) é enviada à Anthropic, a empresa que faz o modelo de inteligência artificial Claude, para ser respondida com o conteúdo desta app. A app não guarda as perguntas nem as respostas: só conta quantas houve e quanto custaram. Para limitar abusos, guarda durante um dia um código tirado do endereço de rede de quem pergunta (não o endereço). Não escreva dados pessoais nas perguntas.\n\nSe ditar a pergunta, o reconhecimento de voz é feito pelo serviço do seu telemóvel (Google ou Apple). A resposta lida em voz alta usa a voz do próprio telemóvel."
+      },
+      {
         "titulo": "Sugestões",
         "texto": "As sugestões são enviadas sem nome. Depois de decididas, ficam à vista de todos na app, como aprovadas ou não aprovadas. Não escreva dados pessoais numa sugestão."
       },

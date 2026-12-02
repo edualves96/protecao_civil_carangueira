@@ -32,6 +32,7 @@ import { privacidadeAceite, voltarDepoisDeAceitar } from './autorizacoes.js';
 import {
   corpoNotificacoes, montarNotificacoes, notificacoesLigadas, blocoAvisosUnidade, atualizarAvisosUnidade,
 } from './notificacoes.js';
+import { corpoAssistente, montarAssistente, assistenteAtivo } from './assistente.js';
 
 // "Receber avisos no telemóvel": só aparece enquanto as notificações estão desligadas.
 const ligacaoNotificacoes = () => (notificacoesLigadas() ? '' : `<a class="next" href="#/notificacoes">Receber um aviso no telemóvel${icon('arrow')}</a>`);
@@ -329,6 +330,7 @@ function inicio() {
             ${riscos.map((r, i) => linhaRisco(r, i === 0 && r.id === risco, hl)).join('')}
             <li><a class="row more" href="#/agir">Todos os riscos${icon('chev', 'i chev')}</a></li>
             <li><a class="row row-avisar" href="#/avisar">${icon('mensagem')}Avisar a família onde está${icon('chev', 'i chev')}</a></li>
+            ${assistenteAtivo() ? `<li><a class="row row-avisar" href="#/assistente">${icon('pergunta')}Perguntar ao assistente${icon('chev', 'i chev')}</a></li>` : ''}
             ${notificacoesLigadas() ? '' : `<li><a class="row row-avisar" href="#/notificacoes">${icon('alert')}Receber avisos no telemóvel${icon('chev', 'i chev')}</a></li>`}
           </ul>
         </section>`;
@@ -1111,6 +1113,9 @@ export function resolver(nome, sub) {
     return { title: 'Administração', theme: AZUL, html: pagina({ titulo: 'Administração', corpo: corpoAdmin(), largo: true }), montar: (raiz) => montarAdmin(raiz, sub) };
   }
   if (nome === 'privacidade') return privacidade();
+  if (nome === 'assistente') {
+    return { title: 'Perguntar ao assistente', theme: AZUL, html: pagina({ titulo: 'Perguntar ao assistente', corpo: corpoAssistente() }), montar: montarAssistente };
+  }
   if (nome === 'notificacoes') {
     return { title: 'Notificações', theme: AZUL, html: pagina({ titulo: 'Notificações', corpo: corpoNotificacoes() }), montar: montarNotificacoes };
   }

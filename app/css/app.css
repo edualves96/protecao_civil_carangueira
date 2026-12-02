@@ -1759,3 +1759,120 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
   .mz-cai.fora { transform: none; }
   .moch-svg.anda .moch-saco { animation: none !important; }
 }
+
+/* ---------- Assistente (perguntas por escrito ou por voz) ---------- */
+.ass-conversa { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.ass-sug { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ass-sug-b {
+  min-height: 44px; padding: 8px 14px; border: 2px solid #C9D6E6; border-radius: 22px;
+  background: var(--branco); color: var(--azul); font-size: 15px; font-weight: 700; line-height: 1.3; text-align: left;
+}
+.ass-eu {
+  align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
+  background: var(--azul); color: #fff; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere;
+}
+.ass-meta { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; color: #DCE8F6; }
+.ass-meta svg.i { width: 14px; height: 14px; }
+.ass-resp {
+  align-self: flex-start; max-width: 92%; padding: 12px 14px; border: 1px solid var(--linha);
+  border-radius: 16px 16px 16px 4px; background: var(--branco);
+}
+.ass-texto { font-size: 16px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.ass-112 {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-bottom: 12px;
+  border-radius: 10px; background: var(--vermelho); color: #fff;
+  font-family: var(--f-titulo); font-weight: 700; font-size: 20px; text-decoration: none;
+}
+.ass-acoes { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.ass-tel {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border-radius: 10px;
+  background: #EEF3F9; color: var(--tinta); text-decoration: none;
+}
+.ass-tel svg.i { flex: none; width: 22px; height: 22px; color: var(--azul); }
+.ass-tel span { display: flex; flex-direction: column; font-size: 14px; line-height: 1.3; color: var(--tinta-2); }
+.ass-tel b { font-size: 17px; color: var(--azul); }
+.ass-lig {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px;
+  border-top: 1px solid var(--linha); color: var(--azul); font-weight: 700; text-decoration: none;
+}
+.ass-lig svg.i { flex: none; width: 18px; height: 18px; }
+.ass-erro + .ass-lig { margin-top: 10px; }
+.ass-ouvir { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--azul); }
+.ass-ouvir svg.i { width: 20px; height: 20px; }
+.ass-ouvir[aria-pressed="true"] { color: var(--vermelho); }
+.ass-erro { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--vermelho); }
+.ass-a-pensar { display: flex; gap: 6px; padding: 8px 2px; }
+.ass-a-pensar span:not(.vh) { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta-2); animation: ass-pensar 1.2s ease-in-out infinite; }
+.ass-a-pensar span:nth-child(2) { animation-delay: .15s; }
+.ass-a-pensar span:nth-child(3) { animation-delay: .3s; }
+@keyframes ass-pensar { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .ass-a-pensar span:not(.vh) { animation: none; opacity: .6; } }
+.ass-form { margin-top: 20px; }
+.ass-form textarea {
+  display: block; width: 100%; min-height: 60px; padding: 12px 14px; border: 2px solid #B9C0C9; border-radius: 12px;
+  background: var(--branco); font: inherit; font-size: 17px; line-height: 1.4; color: var(--tinta); resize: vertical;
+}
+.ass-form textarea::placeholder { color: #767A80; }
+.ass-form textarea:focus { border-color: var(--azul); outline: none; box-shadow: 0 0 0 3px rgb(11 87 164 / .25); }
+.ass-botoes { display: flex; gap: 10px; margin-top: 12px; }
+.ass-botoes .av-b { flex: 1; justify-content: center; min-height: 54px; }
+.ass-voz[aria-pressed="true"] { background: var(--vermelho); color: #fff; box-shadow: none; }
+.ass-nota { margin-top: 16px; }
+
+/* ---------- Administração: painel do assistente ---------- */
+/* Cinco separadores: num telemóvel passam a duas linhas, em vez de espremidos numa. */
+[data-adm] .abas { flex-wrap: wrap; }
+[data-adm] .aba { flex: 1 1 28%; }
+.adm-as-estado { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; font-size: 15px; font-weight: 700; line-height: 1.4; }
+.adm-as-estado svg.i { flex: none; width: 22px; height: 22px; }
+.adm-as-estado.ligado { background: #E2F0E5; color: #1D5B2B; }
+.adm-as-estado.desligado { background: #EEF0F3; color: var(--tinta-2); }
+.adm-op { border-bottom: 1px solid var(--linha); }
+.adm-modelos { margin: 18px 0 0; padding: 0; border: 0; }
+.adm-modelos legend { margin-bottom: 2px; }
+
+/* Números do mês: rótulo pequeno, valor grande, detalhe por baixo. */
+.asts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.ast { padding: 12px 14px; border: 1px solid var(--linha); border-radius: 12px; background: var(--branco); }
+.ast-r { font-size: 14px; line-height: 1.3; color: var(--tinta-2); }
+.ast-v { margin-top: 4px; font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--tinta); }
+.ast-d { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--tinta-2); }
+.ast-d svg.i { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* Gasto do mês: a pista é um tom claro do mesmo azul; o enchimento muda de cor perto do limite. */
+.asm { margin-top: 10px; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; background: var(--branco); }
+.asm-r { font-size: 14px; color: var(--tinta-2); }
+.asm-v { margin-top: 2px; font-size: 32px; font-weight: 700; line-height: 1.1; }
+.asm-v span { font-size: 16px; font-weight: 400; color: var(--tinta-2); }
+.asm-pista { height: 10px; margin-top: 10px; border-radius: 5px; background: #DCE8F6; overflow: hidden; }
+.asm-fill { display: block; height: 100%; border-radius: 5px; }
+.asm-ok { background: var(--azul); }
+.asm-atencao { background: #B35C00; }
+.asm-perigo { background: var(--vermelho); }
+
+/* Perguntas por dia: barras finas, cantos arredondados só no topo, 2 px entre barras. */
+.asb { margin: 18px 0 0; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; background: var(--branco); }
+.asb-t { font-size: 15px; font-weight: 700; }
+.asb-area { position: relative; margin-top: 12px; padding-left: 30px; }
+.asb-eixo { position: absolute; left: 0; width: 26px; font-size: 12px; line-height: 1; text-align: right; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.asb-eixo-max { top: 0; }
+.asb-eixo-zero { bottom: 0; }
+.asb-barras { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--linha); background: linear-gradient(var(--linha), var(--linha)) top / 100% 1px no-repeat; }
+.asb-col { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; height: 100%; cursor: default; outline: none; }
+.asb-b { display: block; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--azul); }
+.asb-col:hover .asb-b, .asb-col:focus-visible .asb-b { background: var(--azul-noite); }
+.asb-col:focus-visible { box-shadow: 0 0 0 2px var(--tinta); border-radius: 4px; }
+.asb-col::after {
+  content: attr(data-dica); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 2;
+  padding: 6px 8px; border-radius: 8px; background: var(--tinta); color: #fff; font-size: 12px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transform: translateX(-50%); transition: opacity .12s;
+}
+.asb-col:first-child::after, .asb-col:nth-child(2)::after { left: 0; transform: none; }
+.asb-col:last-child::after, .asb-col:nth-last-child(2)::after { left: auto; right: 0; transform: none; }
+.asb-col:hover::after, .asb-col:focus-visible::after { opacity: 1; }
+.asb-x { display: flex; justify-content: space-between; margin-top: 6px; padding-left: 30px; font-size: 12px; color: var(--tinta-2); }
+
+.adm-tab { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.adm-tab th, .adm-tab td { padding: 10px 6px; border-bottom: 1px solid var(--linha); text-align: right; }
+.adm-tab th:first-child { text-align: left; }
+.adm-tab thead th { font-size: 13px; font-weight: 700; color: var(--tinta-2); }
