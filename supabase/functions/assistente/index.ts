@@ -65,7 +65,7 @@ const ECRAS: Record<string, string> = {
 const INSTRUCOES = `És o assistente da app da Unidade Local de Proteção Civil de Caranguejeira (concelho de Leiria). Respondes a residentes da freguesia, em português de Portugal, de forma curta, clara e calma.
 
 Regras:
-1. Responde só com base no CONTEÚDO DA APP e na SITUAÇÃO DE AGORA, mais abaixo. Se a resposta não estiver lá, diz que essa informação não está na app e indica onde procurar (Contactos úteis; em emergência, o 112). Nunca inventes números de telefone, moradas, regras, horários, datas ou dados.
+1. Responde só com base no CONTEÚDO DA APP e na SITUAÇÃO DE AGORA, mais abaixo. A SITUAÇÃO DE AGORA tem a data e a hora, a previsão do tempo (próximos dias e próximas horas), os incêndios ativos, os avisos do IPMA e o risco de incêndio: usa-a para perguntas sobre o tempo e sobre o que está a acontecer, dizendo de que dia falas. Se a resposta não estiver lá, diz que essa informação não está na app e indica onde procurar (Contactos úteis; em emergência, o 112). Nunca inventes números de telefone, moradas, regras, horários, datas ou dados.
 2. Se a pessoa descrever uma emergência a acontecer agora (fogo, fumo, alguém ferido, sem respirar ou inconsciente, pessoa em perigo, cheia, acidente), a primeira frase é "Ligue já 112." e emergencia é true. Depois, só os primeiros passos do guia certo.
 3. Primeiros socorros: só os passos dos guias da app. Nunca dês diagnósticos, doses de medicamentos nem conselhos médicos que não estejam nos guias.
 4. Escreve no máximo cerca de 120 palavras, com frases simples. Quando forem ações, usa passos numerados (1., 2., 3.), um por linha. Não uses markdown: sem asteriscos, cardinais nem negritos.
@@ -199,8 +199,85 @@ const hora = (t: string) => {
   return m ? `${Number(m[2])}/${Number(m[1])} às ${m[3]}:${m[4]}` : limpo(t);
 };
 
-export function montarSituacao(agora: number, fogos: any, avisos: any, risco: any): string {
+// Códigos de tempo da OMM (Open-Meteo) e tipos de tempo do IPMA, com as mesmas palavras da app
+// (app/js/meteo.js e app/js/ipma.js).
+const TEMPO_OMM: Record<number, string> = {
+  0: "céu limpo", 1: "céu pouco nublado", 2: "céu parcialmente nublado", 3: "céu muito nublado",
+  45: "nevoeiro", 48: "nevoeiro com geada", 51: "chuvisco fraco", 53: "chuvisco", 55: "chuvisco forte",
+  56: "chuvisco gelado", 57: "chuvisco gelado", 61: "chuva fraca", 63: "chuva moderada", 65: "chuva forte",
+  66: "chuva gelada", 67: "chuva gelada forte", 71: "neve fraca", 73: "neve", 75: "neve forte", 77: "grãos de neve",
+  80: "aguaceiros fracos", 81: "aguaceiros", 82: "aguaceiros fortes", 85: "aguaceiros de neve",
+  86: "aguaceiros de neve fortes", 95: "trovoada", 96: "trovoada com granizo", 99: "trovoada com granizo forte",
+};
+const TEMPO_IPMA: Record<number, string> = {
+  1: "céu limpo", 2: "céu pouco nublado", 3: "céu parcialmente nublado", 4: "céu muito nublado", 5: "nuvens altas",
+  6: "aguaceiros ou chuva", 7: "aguaceiros fracos", 8: "aguaceiros fortes", 9: "chuva ou aguaceiros",
+  10: "chuva fraca ou chuvisco", 11: "chuva forte", 12: "períodos de chuva", 13: "períodos de chuva fraca",
+  14: "períodos de chuva forte", 15: "chuvisco", 16: "neblina", 17: "nevoeiro ou nuvens baixas", 18: "neve",
+  19: "trovoada", 20: "aguaceiros e possível trovoada", 21: "granizo", 22: "geada", 23: "chuva e possível trovoada",
+  24: "nuvens de trovoada", 25: "períodos de céu muito nublado", 26: "nevoeiro", 27: "céu nublado",
+  28: "aguaceiros de neve", 29: "chuva e neve", 30: "chuva e neve",
+};
+const DE_ONDE = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"];
+const DE_ONDE_IPMA: Record<string, string> = { N: "norte", NE: "nordeste", E: "leste", SE: "sudeste", S: "sul", SW: "sudoeste", W: "oeste", NW: "noroeste" };
+const VENTO_IPMA: Record<number, string> = { 1: "fraco", 2: "moderado", 3: "forte", 4: "muito forte" };
+const fmtSemana = new Intl.DateTimeFormat("pt-PT", { timeZone: "UTC", weekday: "long" });
+const diaLisboa = (ms: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon" }).format(ms);
+const n0 = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
+const decimal = (v: unknown) => String(Math.round(Number(v) * 10) / 10).replace(".", ",");
+
+// "2026-12-03" → "amanhã, quinta-feira 3/12" (em relação a hoje, em Portugal)
+function nomeDia(data: string, agora: number): string {
+  const [a, m, d] = data.split("-").map(Number);
+  const dias = Math.round((Date.UTC(a, m - 1, d) - Date.parse(`${diaLisboa(agora)}T00:00:00Z`)) / 864e5);
+  const semana = fmtSemana.format(Date.UTC(a, m - 1, d));
+  const rel = dias === 0 ? "hoje, " : dias === 1 ? "amanhã, " : "";
+  return `${rel}${semana} ${d}/${m}`;
+}
+
+// A previsão que a app mostra: a do Open-Meteo para Caranguejeira (dados/tempo.json, até 6 horas);
+// sem ela, a do IPMA para Leiria.
+export function montarPrevisao(agora: number, tempo: any, ipmaPrev: any): string[] {
+  const s: string[] = [];
+  const hoje = diaLisboa(agora);
+  if (tempo?.ok && agora - Date.parse(tempo.obtido) < 6 * 60 * 60 * 1000 && tempo.dias?.length) {
+    s.push("Previsão do tempo para Caranguejeira (Open-Meteo, a mesma da app, ecrã #/avisos):");
+    for (const d of tempo.dias.filter((x: any) => x.data >= hoje).slice(0, 5)) {
+      const partes = [
+        TEMPO_OMM[Number(d.codigo)] || "tempo sem informação",
+        n0(d.min) !== null && n0(d.max) !== null ? `mínima ${n0(d.min)} °C e máxima ${n0(d.max)} °C` : "",
+        d.chuva !== null && d.chuva !== undefined ? `probabilidade de chuva ${n0(d.chuva)}%${Number(d.mm) > 0 ? ` (${decimal(d.mm)} mm no dia)` : ""}` : "",
+        n0(d.rajada) !== null ? `rajadas até ${n0(d.rajada)} km/h${Number.isFinite(d.dir) ? `, vento de ${DE_ONDE[Math.round(d.dir / 45) % 8]}` : ""}` : "",
+      ].filter(Boolean);
+      s.push(`- ${nomeDia(d.data, agora)}: ${partes.join(", ")}.`);
+    }
+    // Próximas 24 horas, de 3 em 3 horas (as horas do ficheiro estão na hora de Portugal).
+    const desde = new Date(agora).toLocaleString("sv-SE", { timeZone: "Europe/Lisbon" }).slice(0, 13).replace(" ", "T");
+    const futuras = (tempo.horas || [])
+      .filter((h: any) => String(h.quando) >= desde)
+      .filter((_: any, i: number) => i % 3 === 0)
+      .slice(0, 8);
+    if (futuras.length) {
+      s.push("Próximas horas em Caranguejeira (de 3 em 3 horas):");
+      s.push(futuras.map((h: any) => `${String(h.quando).slice(11, 13)}h: ${n0(h.temp)} °C, ${TEMPO_OMM[Number(h.codigo)] || "?"}, chuva ${n0(h.chuva) ?? 0}%${Number(h.mm) > 0 ? ` (${decimal(h.mm)} mm)` : ""}, rajadas ${n0(h.rajada)} km/h`).join("; ") + ".");
+    }
+    return s;
+  }
+  const dias = Array.isArray(ipmaPrev?.data) ? ipmaPrev.data.filter((d: any) => d.forecastDate >= hoje).slice(0, 5) : [];
+  if (dias.length) {
+    s.push("Previsão do tempo do IPMA para Leiria (ecrã #/avisos):");
+    for (const d of dias) {
+      const vento = VENTO_IPMA[Number(d.classWindSpeed)];
+      s.push(`- ${nomeDia(d.forecastDate, agora)}: ${TEMPO_IPMA[Number(d.idWeatherType)] || "tempo sem informação"}, mínima ${n0(d.tMin)} °C e máxima ${n0(d.tMax)} °C, probabilidade de chuva ${n0(d.precipitaProb)}%${vento ? `, vento ${vento}${DE_ONDE_IPMA[d.predWindDir] ? ` de ${DE_ONDE_IPMA[d.predWindDir]}` : ""}` : ""}.`);
+    }
+    return s;
+  }
+  return ["Previsão do tempo: sem dados de momento."];
+}
+
+export function montarSituacao(agora: number, fogos: any, avisos: any, risco: any, tempo: any = null, ipmaPrev: any = null): string {
   const s = ["# SITUAÇÃO DE AGORA", `Agora: ${fmtAgora.format(agora)} (hora de Portugal).`];
+  s.push(...montarPrevisao(agora, tempo, ipmaPrev));
   if (fogos?.ok && agora - Date.parse(fogos.obtido) < 60 * 60 * 1000) {
     const ativos = (fogos.ocorrencias || []).filter((o: any) => o.incendio && o.codigo > 0 && o.codigo <= 7);
     if (!ativos.length) s.push("Incêndios: nenhum incêndio ativo no distrito de Leiria (Fogos.pt).");
@@ -227,12 +304,16 @@ let situacaoGuardada: { em: number; texto: string } | null = null;
 async function situacao(): Promise<string> {
   if (situacaoGuardada && Date.now() - situacaoGuardada.em < 5 * 60 * 1000) return situacaoGuardada.texto;
   const obter = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [fogos, avisos, risco] = await Promise.all([
+  const [fogos, avisos, risco, tempo] = await Promise.all([
     obter(`${SITE}dados/fogos.json?t=${Date.now()}`),
     obter(`${IPMA}/forecast/warnings/warnings_www.json`),
     obter(`${IPMA}/forecast/meteorology/rcm/rcm-d0.json`),
+    obter(`${SITE}dados/tempo.json?t=${Date.now()}`),
   ]);
-  const texto = montarSituacao(Date.now(), fogos, avisos, risco);
+  // A previsão do IPMA só é precisa quando a do Open-Meteo falta ou está velha.
+  const tempoRecente = tempo?.ok && Date.now() - Date.parse(tempo.obtido) < 6 * 60 * 60 * 1000;
+  const ipmaPrev = tempoRecente ? null : await obter(`${IPMA}/forecast/meteorology/cities/daily/1100900.json`);
+  const texto = montarSituacao(Date.now(), fogos, avisos, risco, tempo, ipmaPrev);
   situacaoGuardada = { em: Date.now(), texto };
   return texto;
 }

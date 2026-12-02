@@ -6,6 +6,15 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## Assistant function update (2 Dec 2026, no app version change)
+- `supabase/functions/assistente/index.ts` now gives the assistant the **weather forecast** the
+  app shows: the next 5 days for Caranguejeira from `dados/tempo.json` (Open-Meteo: sky, min/max,
+  chance and amount of rain, gusts and wind direction) and the next 24 hours in 3-hour steps,
+  falling back to IPMA's forecast for Leiria when that file is older than 6 hours. Days are named
+  relative to today ("hoje", "amanhã", weekday). Rule 1 of the instructions now says the live
+  section holds the forecast. A question about tomorrow's weather was being answered with "not in
+  the app". Takes effect when the function is redeployed in Supabase.
+
 ## 0.16.3 (2 Dec 2026)
 - **Ask to install the Portugal voice**: on the first tap on "Ouvir a resposta" on a device whose
   voice list has no Portugal-Portuguese voice, a sheet explains how to install it, with steps for
