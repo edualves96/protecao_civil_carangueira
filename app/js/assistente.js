@@ -88,20 +88,23 @@ export function corpoAssistente() {
   }
   return `
     <div data-ass>
-      <p class="intro">Pergunte o que fazer numa emergência, o que pôr nos kits, que contactos usar ou como funciona a app.</p>
-      <p class="av-112">Numa emergência, não espere pela resposta: <a href="tel:112">ligue 112</a>.</p>
+      <div class="ass-linha ass-ola">
+        <img class="ass-av ass-av-grande" src="img/mascote.svg" alt="" width="56" height="56">
+        <div class="ass-resp"><p class="ass-texto"><b>Olá! Sou o assistente da Proteção Civil de Caranguejeira.</b> Pergunte-me o que fazer numa emergência, o que pôr nos kits ou que contactos usar.</p></div>
+      </div>
+      <p class="ass-112-linha">Emergência? Não espere pela resposta: <a href="tel:112">ligue 112</a>.</p>
       <div class="ass-conversa" data-conversa aria-live="polite">
         <ul class="ass-sug" data-sugestoes>${SUGESTOES.map((s) => `<li><button type="button" class="ass-sug-b">${esc(s)}</button></li>`).join('')}</ul>
       </div>
       <form class="ass-form" data-ass-form novalidate>
         <label class="vh" for="ass-pergunta">A sua pergunta</label>
-        <textarea id="ass-pergunta" rows="2" maxlength="600" placeholder="Escreva a sua pergunta" data-pergunta></textarea>
+        <textarea id="ass-pergunta" rows="4" maxlength="600" placeholder="Escreva aqui a sua pergunta" data-pergunta></textarea>
         <div class="ass-botoes">
           ${podeDitar() ? `<button type="button" class="av-b av-b2 ass-voz" data-voz aria-pressed="false">${icon('micro')}<span data-voz-txt>Falar</span></button>` : ''}
           <button type="submit" class="av-b av-b1 ass-enviar" data-enviar>${icon('arrow')}<span>Perguntar</span></button>
         </div>
       </form>
-      <p class="nota ass-nota">As respostas são escritas por inteligência artificial (Claude, da Anthropic) a partir do conteúdo desta app e podem ter erros: confirme nos guias. A pergunta é enviada à Anthropic para ser respondida e não fica guardada na app. Não escreva dados pessoais. <a href="#/privacidade">Os seus dados</a>.</p>
+      <p class="ass-nota">Respostas geradas por IA (Claude) a partir da app; podem ter erros. Não escreva dados pessoais. <a href="#/privacidade">Saber mais</a></p>
     </div>`;
 }
 
@@ -128,13 +131,14 @@ export function montarAssistente(raiz) {
     rolar(el);
   }
 
+  // A resposta vem ao lado da cara do assistente.
   function bolhaResposta() {
-    const el = document.createElement('div');
-    el.className = 'ass-resp';
-    el.innerHTML = '<p class="ass-a-pensar"><span></span><span></span><span></span><span class="vh">A pensar…</span></p>';
-    conversa.append(el);
-    rolar(el);
-    return el;
+    const linha = document.createElement('div');
+    linha.className = 'ass-linha';
+    linha.innerHTML = '<img class="ass-av" src="img/mascote.svg" alt="" width="36" height="36"><div class="ass-resp"><p class="ass-a-pensar"><span></span><span></span><span></span><span class="vh">A pensar…</span></p></div>';
+    conversa.append(linha);
+    rolar(linha);
+    return linha.querySelector('.ass-resp');
   }
 
   function mostrarResposta(el, d, lerLogo) {

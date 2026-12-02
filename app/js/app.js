@@ -60,6 +60,11 @@ function mostrar({ manter = false } = {}) {
     else a.removeAttribute('aria-current');
   });
 
+  document.querySelectorAll('.btn-ass').forEach((a) => {
+    if (nome === 'assistente') a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+
   atualizarInstalacao();
   if (manter) return;
   window.scrollTo(0, 0);
@@ -179,9 +184,11 @@ const itemAdmin = menu.querySelector('[data-admin]');
 const mostrarItemAdmin = () => { if (itemAdmin) itemAdmin.hidden = !sessao(); };
 window.addEventListener('pcc:sessao', mostrarItemAdmin);
 
-// "Perguntar ao assistente" só aparece no menu quando os administradores o ligaram.
-const itemAssistente = menu.querySelector('[data-assistente]');
-const mostrarItemAssistente = () => { if (itemAssistente) itemAssistente.hidden = !assistenteAtivo(); };
+// O assistente (no menu e o botão redondo ao lado do 112) só aparece quando os administradores
+// o ligaram.
+const mostrarItemAssistente = () => {
+  document.querySelectorAll('[data-assistente]').forEach((el) => { el.hidden = !assistenteAtivo(); });
+};
 
 iniciarInstalacao();
 atualizarRede();

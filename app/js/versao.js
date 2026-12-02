@@ -2,9 +2,17 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.16.0';
+export const VERSAO = '0.16.1';
 
 export const NOVIDADES = [
+  {
+    versao: '0.16.1',
+    data: '02/12/2026',
+    itens: [
+      'O assistente tem cara: um cão de resgate com capacete. Está sempre à mão no botão redondo ao lado do 112.',
+      'No ecrã do assistente, a caixa para escrever é maior e o aviso sobre as respostas ocupa menos espaço.',
+    ],
+  },
   {
     versao: '0.16.0',
     data: '02/12/2026',

@@ -1773,10 +1773,18 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
 }
 .ass-meta { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; color: #DCE8F6; }
 .ass-meta svg.i { width: 14px; height: 14px; }
+/* A resposta: a cara do assistente à esquerda e a bolha ao lado. */
+.ass-linha { display: flex; align-items: flex-end; gap: 8px; max-width: 96%; }
+.ass-av { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.ass-av-grande { width: 56px; height: 56px; }
 .ass-resp {
-  align-self: flex-start; max-width: 92%; padding: 12px 14px; border: 1px solid var(--linha);
+  flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--linha);
   border-radius: 16px 16px 16px 4px; background: var(--branco);
 }
+.ass-ola { margin-top: 4px; }
+.ass-ola .ass-texto b { display: block; margin-bottom: 2px; }
+.ass-112-linha { margin-top: 12px; font-size: 15px; color: var(--tinta-2); }
+.ass-112-linha a { font-weight: 700; color: var(--vermelho); }
 .ass-texto { font-size: 16px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .ass-112 {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-bottom: 12px;
@@ -1809,7 +1817,7 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
 @media (prefers-reduced-motion: reduce) { .ass-a-pensar span:not(.vh) { animation: none; opacity: .6; } }
 .ass-form { margin-top: 20px; }
 .ass-form textarea {
-  display: block; width: 100%; min-height: 60px; padding: 12px 14px; border: 2px solid #B9C0C9; border-radius: 12px;
+  display: block; width: 100%; min-height: 116px; padding: 12px 14px; border: 2px solid #B9C0C9; border-radius: 12px;
   background: var(--branco); font: inherit; font-size: 17px; line-height: 1.4; color: var(--tinta); resize: vertical;
 }
 .ass-form textarea::placeholder { color: #767A80; }
@@ -1817,7 +1825,9 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
 .ass-botoes { display: flex; gap: 10px; margin-top: 12px; }
 .ass-botoes .av-b { flex: 1; justify-content: center; min-height: 54px; }
 .ass-voz[aria-pressed="true"] { background: var(--vermelho); color: #fff; box-shadow: none; }
-.ass-nota { margin-top: 16px; }
+/* Aviso curto, em letra pequena: deixa o espaço para a conversa. */
+.ass-nota { margin-top: 10px; font-size: 12px; line-height: 1.4; color: var(--tinta-2); }
+.ass-nota a { color: var(--azul); font-weight: 700; }
 
 /* ---------- Administração: painel do assistente ---------- */
 /* Cinco separadores: num telemóvel passam a duas linhas, em vez de espremidos numa. */
@@ -1876,3 +1886,15 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
 .adm-tab th, .adm-tab td { padding: 10px 6px; border-bottom: 1px solid var(--linha); text-align: right; }
 .adm-tab th:first-child { text-align: left; }
 .adm-tab thead th { font-size: 13px; font-weight: 700; color: var(--tinta-2); }
+
+/* Botão redondo do assistente, ao lado do 112 (barra de baixo e fundo do menu). */
+.btn-ass {
+  flex: none; align-self: center; display: block; width: 54px; height: 54px; border-radius: 50%;
+  box-shadow: 0 2px 6px rgb(15 30 51 / .28);
+}
+.btn-ass[hidden] { display: none; }
+.btn-ass img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.btn-ass:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+.btn-ass[aria-current="page"] { box-shadow: 0 0 0 3px var(--branco), 0 0 0 5px var(--azul); }
+.dbar .btn-ass { box-shadow: 0 2px 6px rgb(0 0 0 / .35); }
+.dbar .btn-ass[aria-current="page"] { box-shadow: 0 0 0 3px var(--azul-noite), 0 0 0 5px var(--azul-luz); }

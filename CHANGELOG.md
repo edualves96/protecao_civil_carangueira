@@ -6,6 +6,16 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.16.1 (2 Dec 2026)
+- **Mascot** (`app/img/mascote.svg`, precached): a rescue dog in an orange safety helmet on the
+  app's blue circle, drawn as plain SVG so it stays sharp from 36 px to full size.
+- **Round assistant button** next to 112: in the bottom bar on phones (Menu | 112 | mascot) and
+  at the bottom of the side menu on computers, shown only while the assistant is switched on,
+  ringed when the assistant screen is open.
+- **Assistant screen**: the mascot greets the person in the first bubble and sits beside every
+  answer; the writing box is taller (4 lines); the AI note is one short line in small print
+  (the full explanation stays on the privacy page).
+
 ## 0.16.0 (2 Dec 2026)
 Phase 5 of the plan: the AI assistant.
 - **"Perguntar ao assistente"** (`#/assistente`, `app/js/assistente.js`; in the menu and on the

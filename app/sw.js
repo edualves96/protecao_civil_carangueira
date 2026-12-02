@@ -2,7 +2,7 @@
 // Estratégia: rede primeiro (para ter sempre a versão mais recente) e, sem rede, a cópia guardada.
 // Ao publicar uma nova versão, atualize VERSAO para renovar a cópia guardada.
 
-const VERSAO = '0.16.0';
+const VERSAO = '0.16.1';
 const CACHE = `pcc-${VERSAO}`;
 
 const FICHEIROS = [
@@ -63,6 +63,7 @@ const FICHEIROS = [
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
   'img/logo-protecao-civil.png',
+  'img/mascote.svg',
 ];
 
 self.addEventListener('install', (e) => {
