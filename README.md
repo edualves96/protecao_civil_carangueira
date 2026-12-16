@@ -203,6 +203,26 @@ To replace the keys (for example if the private key leaked): generate a new pair
 key in `config.js` and the private key in the secret. Every phone then has to turn notifications
 on again. A new send code: `select public.push_novo_token();` and update `PUSH_TOKEN`.
 
+## Admins (adding and removing in the app)
+
+Admins add other admins in `#/admin/administradores`: they type a name and an email and get an
+invite link to send however they like (WhatsApp, SMS, email). The person opens it, taps "Aceitar
+convite" and chooses a password. Nothing depends on Supabase's email, which only sends a few per
+hour and whose invite links were being used up by link scanners. Admins can also remove other
+admins (not themselves, never the last one).
+
+One-time setup:
+
+1. **Database:** SQL Editor → paste all of `supabase/administradores.sql` → Run.
+2. **Function:** Edge Functions → Deploy a new function → Via Editor → name it `admins` → paste
+   all of `supabase/functions/admins/index.ts` → Deploy → turn off **Verify JWT**. No new secrets:
+   Supabase gives the function the project's keys.
+3. **Optional:** Authentication → Email → set the email OTP expiration to 86400 seconds, so invite
+   links last 24 hours instead of 1.
+
+Adding an admin by SQL (the old way) still works:
+`insert into public.admins (user_id, nome) select id, 'Nome' from auth.users where email = '...';`
+
 ## AI assistant ("Perguntar ao assistente")
 
 Residents ask by text or voice; the Supabase Edge Function `supabase/functions/assistente`

@@ -74,6 +74,18 @@ export async function entrar(email, palavraPasse) {
   return guardarSessao(d, email);
 }
 
+// Convite de administrador (ligação #/convite?t=…, criada na administração): troca o código pela
+// sessão só quando a pessoa toca em "Aceitar convite", para as pré-visualizações não o gastarem.
+export async function aceitarConvite(codigo) {
+  const d = await pedir('/auth/v1/verify', { metodo: 'POST', corpo: { type: 'invite', token_hash: codigo } });
+  if (!d?.access_token) {
+    const e = new Error('O convite não é válido.');
+    e.status = 400;
+    throw e;
+  }
+  return guardarSessao(d);
+}
+
 // O token de acesso, renovado se estiver a acabar. Sem sessão (ou se a renovação for
 // recusada), devolve null.
 export async function tokenValido() {

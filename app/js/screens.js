@@ -25,7 +25,7 @@ import { corpoAvisar, montarAvisar, corpoAqui, montarAqui } from './localizacao.
 import { corpoSepna, montarSepna } from './sepna.js';
 import { corpoReportar, montarReportar } from './relatos.js';
 import { corpoSugestoes, montarSugestoes } from './sugestoes.js';
-import { corpoAdmin, montarAdmin } from './admin.js';
+import { corpoAdmin, montarAdmin, corpoConvite, montarConvite } from './admin.js';
 import { corpoMapaFreguesia, montarMapaFreguesia } from './mapafreguesia.js';
 import { blocoRisco, corpoTabelas, riscoDeHoje, aRever } from './tabelas.js';
 import { privacidadeAceite, voltarDepoisDeAceitar } from './autorizacoes.js';
@@ -1113,6 +1113,9 @@ export function resolver(nome, sub) {
     return { title: 'Administração', theme: AZUL, html: pagina({ titulo: 'Administração', corpo: corpoAdmin(), largo: true }), montar: (raiz) => montarAdmin(raiz, sub) };
   }
   if (nome === 'privacidade') return privacidade();
+  if (nome === 'convite') {
+    return { title: 'Convite', theme: AZUL, html: pagina({ titulo: 'Convite de administrador', corpo: corpoConvite() }), montar: montarConvite };
+  }
   if (nome === 'assistente') {
     return { title: 'Perguntar ao assistente', theme: AZUL, html: pagina({ titulo: 'Perguntar ao assistente', corpo: corpoAssistente() }), montar: montarAssistente };
   }

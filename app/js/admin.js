@@ -8,15 +8,16 @@ import { icon } from './icons.js';
 import { ler, guardar } from './store.js';
 import {
   pedir, sessao, entrar, sair, tokenValido, eAdmin, pedirNovaPalavraPasse, mudarPalavraPasse,
-  enderecoFoto, servidorConfigurado, semRede,
+  enderecoFoto, servidorConfigurado, semRede, aceitarConvite,
 } from './servidor.js';
+import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
 import { nomeCategoria, ESTADOS } from './relatos.js';
 import { quando } from './ipma.js';
 import { criarMapa } from './mapa.js';
 import { ondeFica } from './localizacao.js';
 import { carregarMapa } from './mapabase.js';
 
-const SECOES = [['relatos', 'Relatos'], ['sugestoes', 'Sugestões'], ['cortes', 'Estradas cortadas'], ['avisos', 'Avisos'], ['assistente', 'Assistente']];
+const SECOES = [['relatos', 'Relatos'], ['sugestoes', 'Sugestões'], ['cortes', 'Estradas cortadas'], ['avisos', 'Avisos'], ['assistente', 'Assistente'], ['administradores', 'Administradores']];
 const ESTADOS_SUG = { em_analise: 'Em análise', aprovada: 'Aprovada', nao_aprovada: 'Não aprovada' };
 let filtroRelatos = 'abertos';
 
@@ -77,6 +78,7 @@ async function iniciar(zona, sub) {
   else if (secao === 'sugestoes') secaoSugestoes(alvo);
   else if (secao === 'avisos') secaoAvisos(alvo);
   else if (secao === 'assistente') secaoAssistente(alvo);
+  else if (secao === 'administradores') secaoAdministradores(alvo);
   else secaoCortes(alvo);
 }
 
@@ -622,5 +624,180 @@ async function secaoAssistente(alvo) {
       await secaoAssistente(alvo);
       alvo.querySelector('[data-ok]').textContent = 'Definições guardadas. A app atualiza-se da próxima vez que for aberta.';
     } catch (e) { erro.textContent = mensagemErro(e); }
+  });
+}
+
+/* ---------- Administradores: ver, acrescentar (com convite) e remover ---------- */
+
+const PREPARAR_ADM = 'Falta preparar o servidor: corra supabase/administradores.sql e publique a função "admins" no Supabase (ver "Administradores" no README).';
+
+// A função "admins" do Supabase cria o convite. Vai com a sessão de quem pede, para a função
+// confirmar que é administrador.
+async function funcaoAdmins(corpo) {
+  const token = await tokenValido();
+  if (!token) { const e = new Error('A sessão terminou. Entre outra vez.'); e.status = 401; throw e; }
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/admins`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_CHAVE, Authorization: `Bearer ${token}` },
+    body: JSON.stringify(corpo),
+  });
+  const d = await r.json().catch(() => ({}));
+  return { estado: r.status, ...d };
+}
+
+function caixaConvite(caixa, r) {
+  if (r.ja_tinha_conta) {
+    caixa.innerHTML = `<div class="adm-conv">${icon('check')}<p><b>${esc(r.nome)} passou a ser administrador.</b> Já tinha conta nesta app: entra em upcc.pt/#/admin com a palavra-passe que já tem. Se não se lembrar dela, pode tocar em "Esqueci-me da palavra-passe".</p></div>`;
+    return;
+  }
+  caixa.innerHTML = `
+    <div class="adm-conv">
+      <p><b>Convite criado para ${esc(r.nome)}.</b> Envie esta ligação só a ${esc(r.nome)}, por WhatsApp, SMS ou email. Ao abri-la, toca em "Aceitar convite" e escolhe a sua palavra-passe.</p>
+      <label class="fld"><span class="fld-r">Ligação do convite</span><input type="text" readonly value="${esc(r.ligacao)}" data-ligacao></label>
+      <p class="adm-acoes">
+        <button type="button" class="av-b av-b1 adm-b" data-copiar>${icon('documento')}<span>Copiar a ligação</span></button>
+        ${navigator.share ? `<button type="button" class="av-b av-b2 adm-b" data-partilhar>${icon('share')}<span>Partilhar</span></button>` : ''}
+      </p>
+      <p class="nota">Não abra esta ligação no seu telemóvel: é para a pessoa convidada. Funciona uma só vez e expira passado algum tempo (o prazo está no Supabase, em Authentication → Email, e pode ir até 24 horas). Se expirar, crie outro convite para a mesma pessoa.</p>
+      <p class="mapa-msg" aria-live="polite" data-msg></p>
+    </div>`;
+  const msg = caixa.querySelector('[data-msg]');
+  caixa.querySelector('[data-copiar]').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(r.ligacao); msg.textContent = 'Ligação copiada.'; } catch {
+      caixa.querySelector('[data-ligacao]').select();
+      msg.textContent = 'Selecionada: copie-a com o menu do telemóvel.';
+    }
+  });
+  caixa.querySelector('[data-partilhar]')?.addEventListener('click', () => {
+    navigator.share({ title: 'Convite: administração da app Proteção Civil Caranguejeira', text: `Olá ${r.nome}, este é o seu convite para administrador da app Proteção Civil Caranguejeira. Abra a ligação e toque em "Aceitar convite":`, url: r.ligacao }).catch(() => {});
+  });
+}
+
+async function secaoAdministradores(alvo) {
+  alvo.innerHTML = `
+    <section aria-labelledby="adm-ad-lista">
+      <h2 class="sh" id="adm-ad-lista">Administradores</h2>
+      <div data-lista><p class="nota">A carregar…</p></div>
+    </section>
+    <section class="guia-sec" aria-labelledby="adm-ad-novo">
+      <h2 class="sh" id="adm-ad-novo">Acrescentar um administrador</h2>
+      <p class="nota">Um administrador vê os relatos, com nomes e contactos, e pode mudar tudo nesta área. Acrescente só pessoas da Unidade Local e da Junta de Freguesia.</p>
+      <form class="adm-form" data-novo novalidate>
+        <label class="fld"><span class="fld-r">Nome</span><input type="text" maxlength="120" autocomplete="off" required data-nome></label>
+        <label class="fld"><span class="fld-r">Email</span><span class="fld-a">É com este email que a pessoa vai entrar.</span><input type="email" maxlength="200" autocomplete="off" inputmode="email" required data-email></label>
+        <p class="rel-erro-msg" role="alert" data-erro></p>
+        <button type="submit" class="av-b av-b1">${icon('pessoas')}<span>Criar o convite</span></button>
+      </form>
+      <div data-convite aria-live="polite"></div>
+    </section>`;
+
+  const lista = alvo.querySelector('[data-lista]');
+  async function mostrarLista() {
+    let admins;
+    try {
+      admins = await api('/rest/v1/rpc/admins_listar', { metodo: 'POST', corpo: {} });
+    } catch (e) {
+      lista.innerHTML = `<p class="rel-erro-msg">${esc(e.status === 404 ? PREPARAR_ADM : mensagemErro(e))}</p>`;
+      return;
+    }
+    lista.innerHTML = `<ul class="adm-lista">${admins.map((a) => `
+      <li class="adm-c" data-u="${esc(a.user_id)}">
+        <p class="adm-c-cab"><b>${esc(a.nome || 'Sem nome')}${a.eu ? ' (você)' : ''}</b>${a.convite_pendente ? '<span class="rel-e rel-por_tratar">Convite por aceitar</span>' : ''}</p>
+        <p class="adm-c-m">${esc(a.email || '')}</p>
+        <p class="adm-c-m">${a.ultimo_acesso ? `Última entrada ${fmtLocal(a.ultimo_acesso)}` : 'Ainda não entrou'}${a.adicionado_por ? ` · acrescentado por ${esc(a.adicionado_por)}` : ''}</p>
+        ${a.eu ? '' : `<p class="adm-acoes"><button type="button" class="adm-apagar" data-remover>${icon('lixo')} Remover de administrador</button></p><p class="mapa-msg" aria-live="polite" data-msg></p>`}
+      </li>`).join('')}</ul>`;
+    lista.querySelectorAll('[data-remover]').forEach((b) => b.addEventListener('click', async () => {
+      const li = b.closest('[data-u]');
+      const a = admins.find((x) => x.user_id === li.dataset.u);
+      if (!window.confirm(`Remover ${a.nome || a.email} de administrador? Deixa logo de ter acesso a esta área.`)) return;
+      try {
+        await api('/rest/v1/rpc/admins_remover', { metodo: 'POST', corpo: { p_user_id: a.user_id } });
+        mostrarLista();
+      } catch (e) { li.querySelector('[data-msg]').textContent = mensagemErro(e); }
+    }));
+  }
+  mostrarLista();
+
+  alvo.querySelector('[data-novo]').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    const erro = f.querySelector('[data-erro]');
+    const caixa = alvo.querySelector('[data-convite]');
+    const nome = f.querySelector('[data-nome]').value.replace(/\s+/g, ' ').trim();
+    const email = f.querySelector('[data-email]').value.trim();
+    erro.textContent = '';
+    caixa.innerHTML = '';
+    if (nome.length < 2) { erro.textContent = 'Escreva o nome da pessoa.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { erro.textContent = 'Escreva um email válido.'; return; }
+    if (!window.confirm(`Dar acesso de administrador a ${nome} (${email})?`)) return;
+    const botao = f.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    try {
+      const r = await funcaoAdmins({ nome, email });
+      if (r.erro === 'ja_admin') erro.textContent = 'Esta pessoa já é administradora.';
+      else if (r.estado === 404) erro.textContent = PREPARAR_ADM;
+      else if (r.erro === 'nao_autorizado') erro.textContent = 'A sua sessão já não é de administrador. Entre outra vez.';
+      else if (r.erro === 'email') erro.textContent = 'Escreva um email válido.';
+      else if (r.erro) erro.textContent = 'Não foi possível criar o convite. Tente outra vez.';
+      else {
+        f.reset();
+        caixaConvite(caixa, r);
+        mostrarLista();
+      }
+    } catch (e) {
+      erro.textContent = mensagemErro(e);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+}
+
+/* ---------- Aceitar um convite (#/convite?t=…) ---------- */
+
+let codigoConvite = '';
+
+export function corpoConvite() {
+  return '<div data-convite-ecra></div>';
+}
+
+export function montarConvite(raiz) {
+  const zona = raiz.querySelector('[data-convite-ecra]');
+  if (!zona) return;
+  // O código sai logo do endereço (fica só na memória até tocar em "Aceitar").
+  const m = location.hash.match(/[?&]t=([^&]+)/);
+  if (m) {
+    codigoConvite = decodeURIComponent(m[1]);
+    history.replaceState(null, '', `${location.pathname}${location.search}#/convite`);
+  }
+  if (!codigoConvite) {
+    zona.innerHTML = '<div class="soon"><h2 class="soon-k">Convite incompleto</h2><p class="soon-t">A ligação do convite está incompleta. Peça uma nova a quem o convidou.</p></div>';
+    return;
+  }
+  // Se este navegador já tem a sessão de um administrador (por exemplo, quem criou o convite a
+  // experimentar a ligação), aceitar troca de conta: avisa antes.
+  const atual = sessao();
+  zona.innerHTML = `
+    <img class="ass-av ass-av-grande conv-masc" src="img/mascote.svg" alt="" width="56" height="56">
+    ${atual ? `<p class="conv-aviso">${icon('alert')}<span>Este navegador tem a sessão de <b>${esc(atual.email || 'um administrador')}</b> aberta. Aceitar o convite termina essa sessão. Se o convite não é para si, não o aceite: envie a ligação à pessoa convidada.</span></p>` : ''}
+    <p class="intro">Foi convidado para administrador da app Proteção Civil Caranguejeira. Toque em <b>Aceitar convite</b> para criar a sua conta. A seguir, escolhe a sua palavra-passe.</p>
+    <p class="rel-erro-msg" role="alert" data-erro></p>
+    <button type="button" class="av-b av-b1 conv-b" data-aceitar>${icon('check')}<span>Aceitar convite</span></button>
+    <p class="nota">Se não esperava este convite, pode fechar esta página.</p>`;
+  zona.querySelector('[data-aceitar]').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    const erro = zona.querySelector('[data-erro]');
+    b.disabled = true;
+    erro.textContent = '';
+    try {
+      await aceitarConvite(codigoConvite);
+      codigoConvite = '';
+      location.hash = '#/admin/palavra-passe';
+    } catch (e) {
+      b.disabled = false;
+      erro.textContent = semRede(e)
+        ? 'Sem internet. Ligue-se à rede e tente outra vez.'
+        : 'Este convite já foi usado ou expirou. Peça um novo a quem o convidou.';
+    }
   });
 }

@@ -2,9 +2,16 @@
 // Ao publicar uma versão nova: mude VERSAO aqui e em sw.js, e junte uma entrada ao topo.
 // A mesma história está em CHANGELOG.md, para quem mantém a app.
 
-export const VERSAO = '0.16.3';
+export const VERSAO = '0.17.0';
 
 export const NOVIDADES = [
+  {
+    versao: '0.17.0',
+    data: '15/12/2026',
+    itens: [
+      'Administração: os administradores podem acrescentar e remover outros administradores na própria app, com uma ligação de convite.',
+    ],
+  },
   {
     versao: '0.16.3',
     data: '02/12/2026',

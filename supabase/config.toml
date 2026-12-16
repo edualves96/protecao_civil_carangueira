@@ -3,3 +3,6 @@
 # e os limites são feitos na própria função (supabase/assistente.sql).
 [functions.assistente]
 verify_jwt = false
+
+[functions.admins]
+verify_jwt = false

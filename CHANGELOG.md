@@ -6,6 +6,30 @@ What each version of the app added. Residents see the same history, in Portugues
 To release a version: bump `VERSAO` in `app/js/versao.js` and `app/sw.js`, and add an entry to
 the top of `NOVIDADES` in `versao.js` and to this file.
 
+## 0.17.0 (15 Dec 2026)
+- **Admins manage admins in the app** (new "Administradores" tab): the list (name, email, last
+  sign-in, "convite por aceitar", who added them), "Remover de administrador", and "Acrescentar
+  um administrador" (name + email).
+- **Invite link instead of Supabase's invite email** (`supabase/functions/admins`, Edge Function,
+  `@supabase/supabase-js` 2.119.2, Verify JWT off): the function checks the caller with their own
+  session (`auth.getUser` + `rpc e_admin` using the caller's token and the publishable key), then,
+  with the project's secret key (`SUPABASE_SECRET_KEYS`, falling back to
+  `SUPABASE_SERVICE_ROLE_KEY`, both injected by Supabase), calls `auth.admin.generateLink` with
+  type `invite` (no email sent), adds the admins row (`adicionado_por`) and returns
+  `https://upcc.pt/#/convite?t=<hashed_token>` for the admin to copy or share. An email that
+  already has an account just becomes admin again (it signs in with its own password).
+- **Accept screen** (`#/convite`): the token leaves the address bar at once and is verified
+  (`POST /auth/v1/verify`, type `invite`) only when the person taps "Aceitar convite", so link
+  previews and email scanners can't use it up (the old invite links came back `otp_expired`).
+  Then the usual "choose your password" screen. Expired or used links say so. If the browser
+  already holds an admin's session (say, the inviting admin testing the link), a warning says that
+  accepting ends that session; the invite box also tells admins not to open the link themselves.
+- **Database** (`supabase/administradores.sql`): `admins_listar` and `admins_remover` (admins
+  only; nobody removes themselves; never the last admin, with a table lock against two admins
+  removing each other at once), and `admins_id_por_email` for the function only (service role).
+  Removing someone revokes access at once, since `e_admin()` is checked on every request.
+- The six admin tabs sit in an even 3×2 grid on phones.
+
 ## Assistant function update (2 Dec 2026, no app version change)
 - `supabase/functions/assistente/index.ts` now gives the assistant the **weather forecast** the
   app shows: the next 5 days for Caranguejeira from `dados/tempo.json` (Open-Meteo: sky, min/max,

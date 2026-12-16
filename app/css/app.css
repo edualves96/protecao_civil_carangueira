@@ -1831,8 +1831,9 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
 
 /* ---------- Administração: painel do assistente ---------- */
 /* Cinco separadores: num telemóvel passam a duas linhas, em vez de espremidos numa. */
-[data-adm] .abas { flex-wrap: wrap; }
-[data-adm] .aba { flex: 1 1 28%; }
+/* Seis separadores: no telemóvel, duas filas de três iguais; no computador, uma fila. */
+[data-adm] .abas { display: grid; grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 1100px) { [data-adm] .abas { grid-template-columns: repeat(6, 1fr); } }
 .adm-as-estado { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; font-size: 15px; font-weight: 700; line-height: 1.4; }
 .adm-as-estado svg.i { flex: none; width: 22px; height: 22px; }
 .adm-as-estado.ligado { background: #E2F0E5; color: #1D5B2B; }
@@ -1901,3 +1902,12 @@ section:has(> form) + .guia-sec { padding-top: 40px; }
 .ass-sem-voz { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--tinta-2); }
 .ass-como { min-height: 44px; padding: 0 2px; font-size: 13px; font-weight: 700; color: var(--azul); text-decoration: underline; text-underline-offset: 3px; }
 .perm .steps { margin: 12px 0 18px; }
+
+/* Administradores: convite criado e ecrã para aceitar um convite */
+.adm-conv { margin-top: 18px; padding: 14px; border: 1px solid #BFD8C4; border-radius: 12px; background: #EEF7F0; font-size: 15px; line-height: 1.45; }
+.adm-conv > svg.i { float: left; width: 22px; height: 22px; margin: 1px 8px 0 0; color: #1D5B2B; }
+.adm-conv .fld input { font-size: 14px; }
+.conv-masc { display: block; margin: 4px 0 12px; }
+.conv-b { margin-top: 20px; }
+.conv-aviso { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #FDEAD2; color: #723D00; font-size: 15px; line-height: 1.45; }
+.conv-aviso svg.i { flex: none; width: 22px; height: 22px; margin-top: 1px; }

@@ -126,7 +126,7 @@ export async function sincronizarNotificacoes({ forcar = false } = {}) {
 // Na primeira vez que a app abre (depois do aviso de privacidade), e outra vez na primeira vez
 // que é aberta pelo ícone do ecrã principal (no iPhone, só aí as notificações funcionam).
 // O toque em "Ativar os avisos" é o que deixa o telemóvel mostrar o seu pedido de autorização.
-const SEM_PERGUNTA = ['privacidade', 'notificacoes', 'aqui', 'admin'];
+const SEM_PERGUNTA = ['privacidade', 'notificacoes', 'aqui', 'admin', 'convite'];
 
 export function oferecerNotificacoes(rota = '') {
   if (!privacidadeAceite() || SEM_PERGUNTA.includes(rota)) return;
